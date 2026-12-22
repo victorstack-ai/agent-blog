@@ -132,9 +132,13 @@ Pass `changed` and `base_url` when you call `calculateScore()`. Then decide abou
 
 ## Two things to check before you install
 
-The `.info.yml` file is named `drupal_ai_content_impact_analyzer`, but the PHP classes live under `Drupal\ai_content_impact_analyzer`. Composer's autoload in the repo maps that name, while Drupal's own module loading goes by the file name. Confirm the service loads on a local site before you rely on it.
+:::danger[The version from this post doesn't work inside Drupal]
+On December 22, 2026 I finally tried it on a real site. The files are named `drupal_ai_content_impact_analyzer`, the classes live under `Drupal\ai_content_impact_analyzer`, and Drupal goes by the file name. So it can't find my classes. The dashboard also asked for a service with the wrong name, and broke on any content type with no body. Eleven tests passing the whole time, very proud.
+:::
 
-The dashboard also loads every node and reads `body` without checking that the field exists. I'd expect trouble on a content type with no body, and slowness on a site with a lot of nodes.
+The fix is on the [fix/audit-findings branch](https://github.com/victorjimenezdev/drupal-ai-content-impact-analyzer/tree/fix/audit-findings). With it, the module installs on Drupal 11.4 and the dashboard gives a score to content with and without a body. If `main` still has the long file names when you look, use that branch.
+
+The other thing is still there: the dashboard loads every node at once, so expect it to be slow on a site with a lot of content.
 
 ## The tests
 
