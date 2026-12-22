@@ -7,7 +7,7 @@ import { jsonLdText } from '@site/src/utils/postImage';
 
 /**
  * Swizzled: adds the site description, the LinkedIn button and the Person JSON-LD. Text colors come from the
- * footer tokens in src/css/custom.css (cream on navy in the dark footer), never from the page's secondary color.
+ * footer tokens in src/css/custom.css.
  */
 export default function FooterLayout({
   style,

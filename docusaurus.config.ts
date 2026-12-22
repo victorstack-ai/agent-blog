@@ -5,7 +5,7 @@ import { portfolioReferralUrl } from './src/data/links';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
-// Cover palette: navy ink, cream paper and orange highlight sampled from the
+// Portfolio palette (victorjimenezdev.github.io): navy ink, cream paper and orange, the same as the
 // post cover illustrations. Keep in sync with the tokens in src/css/custom.css.
 // Code tokens use tints of the same three colors so syntax stays distinguishable
 // on the navy code background (each tint is at least 6:1 against codeBg).
@@ -46,12 +46,6 @@ const config: Config = {
   headTags: [
     { tagName: 'meta', attributes: { name: 'theme-color', content: coverPalette.cream } },
     { tagName: 'meta', attributes: { name: 'apple-mobile-web-app-status-bar-style', content: 'default' } },
-    { tagName: 'link', attributes: { rel: 'preconnect', href: 'https://fonts.googleapis.com' } },
-    { tagName: 'link', attributes: { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: 'anonymous' } },
-  ],
-  // Outfit is the base font (src/css/custom.css). Loading it here keeps it out of a late CSS @import.
-  stylesheets: [
-    { href: 'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap', type: 'text/css' },
   ],
   markdown: {
     mermaid: true,
@@ -76,7 +70,7 @@ const config: Config = {
   ],
   title: 'Victor Jimenez | VictorStack',
   tagline: 'Engineering notes by Victor Jimenez, Senior Product Engineer: full-stack web, integrations, release engineering, performance and security.',
-  favicon: 'img/vs-logo.png',
+  favicon: 'img/vj-badge.svg',
 
   // Future flags, see https://docusaurus.io/docs/api/docusaurus-config#future
   // The v4 flags that existed in 3.9 stay on. The two added in 3.10 stay off: fasterByDefault needs the
@@ -378,7 +372,7 @@ const config: Config = {
         themeVariables: {
           darkMode: false,
           background: coverPalette.cream,
-          fontFamily: "'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+          fontFamily: "'InterVariable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
           primaryColor: coverPalette.navyInk,
           primaryTextColor: coverPalette.cream,
           primaryBorderColor: coverPalette.orange,
@@ -451,7 +445,7 @@ const config: Config = {
       title: 'VictorStack',
       logo: {
         alt: 'VictorStack',
-        src: 'img/vs-logo.png',
+        src: 'img/vj-badge.svg',
       },
       items: [
         { to: '/', label: 'Blog', position: 'left' },
@@ -461,7 +455,7 @@ const config: Config = {
       ],
     },
     footer: {
-      style: 'dark',
+      style: 'light',
       links: [
         {
           title: 'Connect',

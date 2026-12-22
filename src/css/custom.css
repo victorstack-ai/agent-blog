@@ -1,40 +1,85 @@
-/* Cover palette: colors sampled from the post cover illustrations
-   (navy ink, cream paper, orange highlight). Semantic tokens first; Infima,
-   search, footer, code and Mermaid read from them. */
+/* Portfolio palette: the same tokens, fonts and component shapes as
+   victorjimenezdev.github.io (src/style.css, light theme). Cream paper, navy
+   ink, orange action. Orange is decoration or a fill, never small text on
+   cream; the burnt orange --vs-neon-text is for large display text. */
+@font-face {
+  font-family: 'InterVariable';
+  src: url('../fonts/inter-var-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Space Grotesk Variable';
+  src: url('../fonts/space-grotesk-var-latin.woff2') format('woff2');
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  src: url('../fonts/jetbrains-mono-var-latin.woff2') format('woff2');
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  /* Source colors (sampled from static/img cover JPGs) */
-  --vs-navy-ink: #1b304b;
+  /* Source colors, identical to the portfolio */
+  --vs-cream: #f6f2e7;
+  --vs-navy: #1b304b;
   --vs-navy-deep: #0d1a2d;
-  --vs-cream-paper: #f6f2e7;
   --vs-orange: #e87b28;
 
-  /* Paper canvas, navy ink and orange accents use the sampled colors. */
-  --vs-bg: var(--vs-cream-paper);
-  --vs-bg-code: var(--vs-navy-deep);
-  --vs-surface: var(--vs-cream-paper);
-  --vs-surface-raised: var(--vs-cream-paper);
-  --vs-border: var(--vs-navy-ink);
-  --vs-border-soft: rgba(27, 48, 75, 0.2);
+  /* Surfaces */
+  --vs-bg: var(--vs-cream);
+  --vs-surface: color-mix(in srgb, var(--vs-cream) 60%, white);
+  --vs-surface-code: color-mix(in srgb, var(--vs-navy) 8%, var(--vs-cream));
+  --vs-wash: color-mix(in srgb, var(--vs-orange) 14%, var(--vs-cream));
+  --vs-glass: color-mix(in srgb, var(--vs-cream) 88%, transparent);
+
+  /* Text and lines */
   --vs-text: var(--vs-navy-deep);
-  --vs-text-muted: var(--vs-navy-ink);
-  --vs-text-subtle: var(--vs-navy-ink);
-  --vs-accent: var(--vs-navy-ink);
-  --vs-accent-hover: var(--vs-navy-deep);
-  --vs-accent-contrast: var(--vs-cream-paper);
-  --vs-focus-ring: var(--vs-navy-ink);
+  --vs-text-muted: var(--vs-navy);
+  --vs-neon-text: color-mix(in srgb, var(--vs-orange) 70%, var(--vs-navy-deep));
+  --vs-border: color-mix(in srgb, var(--vs-navy) 20%, transparent);
+  --vs-border-strong: color-mix(in srgb, var(--vs-navy) 60%, transparent);
+
+  /* Shape, depth and motion */
+  --vs-radius-s: 0.4rem;
+  --vs-radius-m: 0.875rem;
+  --vs-radius-l: 1.375rem;
+  --vs-shadow-1: 0 1px 2px color-mix(in srgb, var(--vs-navy-deep) 8%, transparent);
+  --vs-shadow-2:
+    0 2px 6px color-mix(in srgb, var(--vs-navy-deep) 6%, transparent),
+    0 12px 32px color-mix(in srgb, var(--vs-navy) 12%, transparent);
+  --vs-transition: 140ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Type */
+  --vs-font-sans: 'InterVariable', system-ui, -apple-system, 'Segoe UI', roboto, sans-serif;
+  --vs-font-display: 'Space Grotesk Variable', var(--vs-font-sans);
+  --vs-font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', menlo, monospace;
 
   color-scheme: light;
-  -webkit-tap-highlight-color: rgba(232, 123, 40, 0.25);
-  tap-highlight-color: rgba(232, 123, 40, 0.25);
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--vs-orange) 25%, transparent);
 
-  --ifm-color-primary: var(--vs-navy-ink);
+  --ifm-font-family-base: var(--vs-font-sans);
+  --ifm-heading-font-family: var(--vs-font-display);
+  --ifm-font-family-monospace: var(--vs-font-mono);
+  --ifm-heading-font-weight: 650;
+  --ifm-heading-line-height: 1.15;
+  --ifm-line-height-base: 1.7;
+
+  --ifm-color-primary: var(--vs-navy);
   --ifm-color-primary-dark: var(--vs-navy-deep);
   --ifm-color-primary-darker: var(--vs-navy-deep);
   --ifm-color-primary-darkest: var(--vs-navy-deep);
-  --ifm-color-primary-light: var(--vs-navy-ink);
-  --ifm-color-primary-lighter: var(--vs-navy-ink);
-  --ifm-color-primary-lightest: var(--vs-navy-ink);
-  --ifm-color-primary-contrast-foreground: var(--vs-accent-contrast);
+  --ifm-color-primary-light: var(--vs-navy);
+  --ifm-color-primary-lighter: var(--vs-navy);
+  --ifm-color-primary-lightest: var(--vs-navy);
+  --ifm-color-primary-contrast-foreground: var(--vs-cream);
 
   --ifm-background-color: var(--vs-bg);
   --ifm-background-surface-color: var(--vs-surface);
@@ -42,68 +87,77 @@
   --ifm-font-color-secondary: var(--vs-text-muted);
   --ifm-color-content: var(--vs-text);
   --ifm-color-content-secondary: var(--vs-text-muted);
-  --ifm-toc-link-color: var(--vs-navy-ink);
   --ifm-heading-color: var(--vs-text);
-  --ifm-link-color: var(--vs-accent);
-  --ifm-link-hover-color: var(--vs-accent-hover);
-  --ifm-code-background: var(--vs-surface);
+  --ifm-link-color: var(--vs-navy);
+  --ifm-link-hover-color: var(--vs-navy-deep);
+  --ifm-toc-link-color: var(--vs-text-muted);
+  --ifm-toc-border-color: var(--vs-border);
+  --ifm-hr-background-color: var(--vs-border);
+  --ifm-code-background: var(--vs-surface-code);
   --ifm-code-color: var(--vs-text);
-  --ifm-pre-background: var(--vs-bg-code);
-  --ifm-pre-color: var(--vs-cream-paper);
+  --ifm-pre-background: var(--vs-navy-deep);
+  --ifm-pre-color: var(--vs-cream);
+  --ifm-pre-border-radius: var(--vs-radius-m);
   --ifm-blockquote-border-color: var(--vs-orange);
   --ifm-blockquote-color: var(--vs-text-muted);
   --ifm-table-border-color: var(--vs-border);
-  --ifm-table-head-background: var(--vs-surface-raised);
+  --ifm-table-background: var(--vs-surface);
+  --ifm-table-stripe-background: transparent;
+  --ifm-table-head-background: var(--vs-wash);
   --ifm-table-head-color: var(--vs-text);
-  --ifm-table-stripe-background: rgba(27, 48, 75, 0.04);
-  --ifm-hr-background-color: var(--vs-border);
-  --ifm-toc-border-color: var(--vs-border);
+  --ifm-color-emphasis-0: var(--vs-surface);
+  --ifm-color-emphasis-100: var(--vs-surface);
+  --ifm-color-emphasis-200: var(--vs-border);
   --ifm-color-emphasis-300: var(--vs-border);
-  --ifm-color-emphasis-400: var(--vs-navy-ink);
-  --ifm-color-emphasis-500: var(--vs-navy-ink);
-  --ifm-color-emphasis-0: var(--vs-cream-paper);
-  --ifm-color-emphasis-100: var(--vs-cream-paper);
-  --ifm-color-emphasis-200: var(--vs-cream-paper);
-  --ifm-color-emphasis-600: var(--vs-navy-ink);
-  --ifm-color-emphasis-700: var(--vs-navy-ink);
+  --ifm-color-emphasis-400: var(--vs-border-strong);
+  --ifm-color-emphasis-500: var(--vs-navy);
+  --ifm-color-emphasis-600: var(--vs-navy);
+  --ifm-color-emphasis-700: var(--vs-navy);
   --ifm-color-emphasis-800: var(--vs-navy-deep);
   --ifm-color-emphasis-900: var(--vs-navy-deep);
   --ifm-color-emphasis-1000: var(--vs-navy-deep);
   --ifm-menu-color: var(--vs-text-muted);
-  --ifm-menu-color-active: var(--vs-accent);
-  --ifm-menu-color-background-active: rgba(232, 123, 40, 0.12);
-  --ifm-menu-color-background-hover: rgba(232, 123, 40, 0.12);
+  --ifm-menu-color-active: var(--vs-navy-deep);
+  --ifm-menu-color-background-active: var(--vs-wash);
+  --ifm-menu-color-background-hover: var(--vs-wash);
   --ifm-navbar-background-color: var(--vs-bg);
+  --ifm-navbar-shadow: none;
   --ifm-navbar-link-color: var(--vs-text);
-  --ifm-navbar-link-hover-color: var(--vs-accent-hover);
-  --ifm-navbar-link-active-color: var(--vs-accent);
+  --ifm-navbar-link-hover-color: var(--vs-navy-deep);
+  --ifm-navbar-link-active-color: var(--vs-navy-deep);
   --ifm-navbar-search-input-background-color: var(--vs-surface);
   --ifm-navbar-search-input-color: var(--vs-text);
-  --ifm-navbar-search-input-placeholder-color: var(--vs-text-subtle);
-  --ifm-pagination-nav-color-hover: var(--vs-accent);
-  --ifm-footer-background-color: var(--vs-bg);
+  --ifm-navbar-search-input-placeholder-color: var(--vs-text-muted);
+  --ifm-pagination-nav-color-hover: var(--vs-orange);
+  --ifm-footer-background-color: var(--vs-surface);
   --ifm-footer-color: var(--vs-text-muted);
   --ifm-footer-link-color: var(--vs-text-muted);
-  --ifm-footer-link-hover-color: var(--vs-accent-hover);
+  --ifm-footer-link-hover-color: var(--vs-navy-deep);
   --ifm-footer-title-color: var(--vs-text);
 
   /* @easyops-cn/docusaurus-search-local */
   --search-local-modal-background: var(--vs-surface);
-  --search-local-modal-shadow: 0 8px 32px rgba(0, 0, 0, 0.55);
-  --search-local-hit-background: var(--vs-surface-raised);
+  --search-local-modal-shadow: var(--vs-shadow-2);
+  --search-local-hit-background: var(--vs-bg);
   --search-local-hit-shadow: none;
   --search-local-hit-color: var(--vs-text);
-  --search-local-hit-active-color: var(--vs-cream-paper);
-  --search-local-highlight-color: var(--vs-accent);
-  --search-local-muted-color: var(--vs-text-subtle);
-  --search-local-input-active-border-color: var(--vs-accent);
+  --search-local-hit-active-color: var(--vs-cream);
+  --search-local-highlight-color: var(--vs-navy);
+  --search-local-muted-color: var(--vs-text-muted);
+  --search-local-input-active-border-color: var(--vs-orange);
 }
 
-/* Explicit canvas for in-app WebViews so they never use default white background */
+/* Explicit canvas so in-app WebViews never show their default white. */
 html,
 body {
   background-color: var(--ifm-background-color);
   color: var(--ifm-font-color-base);
+}
+
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Keep the paper palette for visitors with a previously saved dark preference. */
@@ -112,97 +166,261 @@ body {
   color-scheme: light;
 }
 
-.markdown a:not(.hash-link) {
-  text-decoration: underline;
-  text-decoration-color: var(--vs-orange);
-  text-underline-offset: 0.18em;
+::selection {
+  background-color: var(--vs-navy);
+  color: var(--vs-cream);
 }
 
-a[aria-current='page'],
-article h2 a:not(.hash-link) {
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--vs-navy);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------ headings -- */
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+article header h1 {
+  font-size: clamp(2.1rem, 1.6rem + 2vw, 3.2rem);
+  font-weight: 700;
+}
+
+.markdown {
+  font-size: 1.0625rem;
+}
+
+.markdown p {
+  text-wrap: pretty;
+}
+
+.markdown > h2 {
+  --ifm-h2-font-size: 1.75rem;
+  margin-top: 2.75rem;
+}
+
+.markdown > h2::before {
+  content: '';
+  display: block;
+  width: 2.25rem;
+  height: 0.2rem;
+  margin-bottom: 0.75rem;
+  border-radius: 999px;
+  background: var(--vs-orange);
+}
+
+/* Post titles in lists: calm until the pointer arrives. */
+article.margin-bottom--xl h2 {
+  font-size: clamp(1.5rem, 1.3rem + 0.9vw, 2.1rem);
+}
+
+article.margin-bottom--xl h2 a {
+  color: var(--vs-text);
+}
+
+article.margin-bottom--xl h2 a:hover {
+  color: var(--vs-neon-text);
+  text-decoration: none;
+}
+
+article time,
+article header .margin-vert--md {
+  font-family: var(--vs-font-mono);
+  font-size: 0.8rem;
+}
+
+/* --------------------------------------------------------------- links -- */
+.markdown a:not(.hash-link) {
   text-decoration: underline;
   text-decoration-color: var(--vs-orange);
   text-decoration-thickness: 2px;
   text-underline-offset: 0.2em;
 }
 
-/* Inline code: tokenized surface so in-app browsers never show a light box */
+.markdown a:not(.hash-link):hover {
+  background-color: var(--vs-wash);
+}
+
+.hash-link {
+  padding-left: 0.5rem;
+  color: var(--vs-neon-text);
+  opacity: 0;
+  text-decoration: none;
+  transition: opacity var(--vs-transition);
+}
+
+:is(h1, h2, h3, h4, h5, h6):hover > .hash-link,
+.hash-link:focus {
+  opacity: 1;
+}
+
+.anchor.anchorWithHideOnScrollNavbar,
+.anchor.anchorWithStickyNavbar {
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 0.5rem);
+}
+
+/* In-app browsers have no hover and used to show a stray "#". */
+@media (hover: none) {
+  .hash-link {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- code -- */
 code {
+  border: 1px solid var(--vs-border);
+  border-radius: var(--vs-radius-s);
   background-color: var(--ifm-code-background);
   color: var(--ifm-code-color);
-  border: 1px solid var(--vs-border);
+  font-size: 0.86em;
 }
 
 pre code,
 .prism-code code {
-  background-color: transparent;
-  color: var(--vs-cream-paper);
   border: none;
+  background-color: transparent;
+  color: var(--vs-cream);
 }
 
-.hero--primary {
-  --ifm-hero-background-color: var(--vs-navy-ink);
-  --ifm-hero-text-color: var(--vs-cream-paper);
+/* ------------------------------------------------- tables, quotes, boxes -- */
+.markdown table {
+  border-radius: var(--vs-radius-m);
+  font-size: 0.95rem;
 }
 
-.hero--primary h1 {
-  color: var(--vs-cream-paper);
-}
-
-::selection {
-  background-color: var(--vs-accent);
-  color: var(--vs-accent-contrast);
-}
-
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-[tabindex]:focus-visible {
-  outline: 2px solid var(--vs-focus-ring);
-  outline-offset: 2px;
+.markdown th {
+  font-family: var(--vs-font-display);
+  text-align: start;
 }
 
 blockquote {
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  border-radius: 0 var(--vs-radius-m) var(--vs-radius-m) 0;
   background-color: var(--vs-surface);
-  border-radius: 0 8px 8px 0;
+}
+
+[class*='sidebarItemTitle'] {
+  font-family: var(--vs-font-display);
 }
 
 .theme-admonition {
-  --ifm-alert-background-color: var(--vs-cream-paper);
+  --ifm-alert-background-color: var(--vs-surface);
+  --ifm-alert-background-color-highlight: var(--vs-wash);
   --ifm-alert-foreground-color: var(--vs-navy-deep);
+  --ifm-alert-border-color: var(--vs-navy);
+  --ifm-alert-shadow: var(--vs-shadow-1);
+
+  border-radius: var(--vs-radius-m);
+}
+
+.theme-admonition:is(
+    .theme-admonition-warning,
+    .theme-admonition-danger,
+    .theme-admonition-caution,
+    .theme-admonition-important
+  ) {
+  --ifm-alert-background-color: var(--vs-wash);
   --ifm-alert-border-color: var(--vs-orange);
 }
 
-/* Pagination, tags and footer read from tokens */
-.pagination-nav__sublabel {
-  color: var(--vs-text-subtle);
+.markdown details {
+  --docusaurus-details-decoration-color: var(--vs-orange);
+  --ifm-alert-background-color: var(--vs-surface);
+  --ifm-alert-border-color: var(--vs-border);
+  --ifm-alert-foreground-color: var(--vs-text);
+
+  border: 1px solid var(--vs-border);
+  border-radius: var(--vs-radius-m);
+  box-shadow: none;
 }
 
-.footer--dark {
-  --ifm-footer-background-color: var(--vs-navy-ink);
-  --ifm-footer-color: var(--vs-cream-paper);
-  --ifm-footer-link-color: var(--vs-cream-paper);
-  --ifm-footer-link-hover-color: var(--vs-orange);
-  --ifm-footer-title-color: var(--vs-cream-paper);
-  /* Secondary text inside the navy footer must stay light; the page default is navy ink. */
-  --ifm-font-color-secondary: var(--vs-cream-paper);
+.tabs__item--active {
+  border-bottom-color: var(--vs-orange);
+  color: var(--vs-navy-deep);
 }
 
-.footer__description {
-  color: var(--ifm-footer-color);
+/* ---------------------------------------------------- tags and buttons -- */
+a[rel='tag'],
+a[class*='tagRegular'] {
+  border: 1px solid var(--vs-border);
+  border-radius: var(--vs-radius-s);
+  background: var(--vs-surface);
+  color: var(--vs-text-muted);
+  font-family: var(--vs-font-mono);
+  font-size: 0.76rem;
+  font-weight: 500;
 }
 
-.footer__bottom--ruled {
-  border-top: 1px solid var(--premium-border-color);
-  padding-top: 2rem;
+a[rel='tag']:hover,
+a[class*='tagRegular']:hover {
+  border-color: var(--vs-orange);
+  background: var(--vs-wash);
+  color: var(--vs-navy-deep);
+  text-decoration: none;
 }
 
-.footer--dark .footer__bottom--ruled {
-  border-top-color: rgba(246, 242, 231, 0.2);
+.button--primary {
+  border: 1px solid color-mix(in srgb, var(--vs-navy-deep) 18%, transparent);
+  border-radius: 0.7rem;
+  background: var(--vs-orange);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--vs-orange) 28%, transparent);
+  color: var(--vs-navy-deep);
+  font-family: var(--vs-font-display);
+  font-weight: 650;
 }
 
-.footer a:focus-visible {
-  outline-color: var(--vs-orange);
+.button--primary:hover {
+  background: color-mix(in srgb, var(--vs-orange) 88%, var(--vs-navy-deep));
+  color: var(--vs-navy-deep);
+}
+
+/* -------------------------------------------------------------- navbar -- */
+.navbar {
+  border-bottom: 1px solid var(--vs-border);
+  background-color: transparent;
+}
+
+/* The blur sits on a pseudo-element: on .navbar itself it would trap the fixed mobile sidebar. */
+.navbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--vs-glass);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  pointer-events: none;
+}
+
+.navbar__title,
+.navbar__link {
+  font-family: var(--vs-font-display);
+}
+
+.navbar__title {
+  font-weight: 700;
+}
+
+.navbar__item.navbar__link {
+  border-radius: 0.6rem;
+}
+
+.navbar__link:hover {
+  background: var(--vs-wash);
+}
+
+.navbar__link--active {
+  text-decoration: underline 2px var(--vs-orange);
+  text-underline-offset: 0.35em;
 }
 
 .navbar-sidebar,
@@ -210,212 +428,142 @@ blockquote {
   background-color: var(--vs-bg);
 }
 
-.navbar-sidebar__back {
-  background: var(--vs-navy-ink);
-  color: var(--vs-cream-paper);
+/* ---------------------------------------------- sidebar and contents -- */
+[class*='sidebarItemLink'] {
+  display: block;
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.5rem;
+  color: var(--vs-text-muted);
 }
 
-/* Mermaid edge labels inherit the page canvas */
-.docusaurus-mermaid-container .edgeLabel,
-.docusaurus-mermaid-container .edgeLabel rect {
-  background-color: var(--vs-bg) !important;
-  fill: var(--vs-bg) !important;
+[class*='sidebarItemLink']:hover,
+[class*='sidebarItemLink'][aria-current='page'] {
+  background: var(--vs-wash);
+  color: var(--vs-navy-deep);
+  text-decoration: none;
 }
 
-.docusaurus-mermaid-container .edgeLabel text,
-.docusaurus-mermaid-container .edgeLabel span,
-.docusaurus-mermaid-container .edgeLabel p {
+[class*='sidebarItemLink'][aria-current='page'] {
+  box-shadow: inset 3px 0 0 var(--vs-orange);
+  font-weight: 600;
+}
+
+.table-of-contents__link--active {
+  color: var(--vs-navy-deep);
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------- cards -- */
+/* Only list views give each post <article> the margin-bottom--xl class, so a single post never looks like
+   a card. No transform here: it would break position: sticky inside the article. */
+article.margin-bottom--xl,
+.pagination-nav__link {
+  border: 1px solid var(--vs-border);
+  background: var(--vs-surface);
+  box-shadow: var(--vs-shadow-1);
+  transition:
+    border-color var(--vs-transition),
+    box-shadow var(--vs-transition);
+}
+
+article.margin-bottom--xl {
+  padding: clamp(1.25rem, 0.8rem + 1.6vw, 2rem);
+  border-radius: var(--vs-radius-l);
+}
+
+.pagination-nav__link {
+  border-radius: var(--vs-radius-m);
+}
+
+article.margin-bottom--xl:hover,
+.pagination-nav__link:hover {
+  border-color: var(--vs-orange);
+  box-shadow: var(--vs-shadow-2);
+}
+
+/* -------------------------------------------------------------- footer -- */
+.footer {
+  padding: 3.5rem 0;
+  border-top: 1px solid var(--vs-border);
+}
+
+.footer__title {
+  font-family: var(--vs-font-display);
+}
+
+.footer__link-item:hover {
+  text-decoration: underline 2px var(--vs-orange);
+  text-underline-offset: 0.2em;
+}
+
+.footer__description {
+  color: var(--ifm-footer-color);
+}
+
+.footer__bottom--ruled {
+  padding-top: 2rem;
+  border-top: 1px solid var(--vs-border);
+}
+
+/* ------------------------------------------------------------- mermaid -- */
+/* Shrinks to the column down to 75% (12px labels), then scrolls sideways with a shadow on the hidden side. */
+.docusaurus-mermaid-container {
+  overflow-x: auto;
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border: 1px solid var(--vs-border);
+  border-radius: var(--vs-radius-m);
+  background:
+    linear-gradient(to right, var(--vs-surface) 50%, transparent) left / 3rem 100% no-repeat local,
+    linear-gradient(to left, var(--vs-surface) 50%, transparent) right / 3rem 100% no-repeat local,
+    linear-gradient(to right, rgb(27 48 75 / 28%), transparent) left / 1rem 100% no-repeat scroll,
+    linear-gradient(to left, rgb(27 48 75 / 28%), transparent) right / 1rem 100% no-repeat scroll,
+    var(--vs-surface);
+  text-align: center;
+}
+
+@media (width <= 48rem) {
+  .docusaurus-mermaid-container {
+    padding: 0.75rem;
+  }
+}
+
+/* Mermaid writes inline styles and an id-scoped stylesheet, so only !important wins here. */
+.docusaurus-mermaid-container svg {
+  min-width: calc(var(--vs-diagram-width, 0px) * 0.75);
+  max-width: 100% !important;
+  height: auto;
+}
+
+/* Mermaid draws label backgrounds at half opacity, which lets the arrow show through the text. */
+.docusaurus-mermaid-container :is(.edgeLabel, .edgeLabel rect) {
+  background-color: var(--vs-surface) !important;
+  fill: var(--vs-surface) !important;
+  opacity: 1 !important;
+}
+
+/* Sequence labels have no background box, so an outline in the card color keeps the lifelines off the words. */
+.docusaurus-mermaid-container :is(.messageText, .loopText, .loopText > tspan) {
+  paint-order: stroke fill;
+  stroke: var(--vs-surface) !important;
+  stroke-linejoin: round;
+  stroke-width: 6px !important;
+}
+
+/* Lifelines go lighter so they read as guides behind the messages. */
+.docusaurus-mermaid-container .actor-line {
+  stroke: var(--vs-border-strong) !important;
+}
+
+.docusaurus-mermaid-container .edgeLabel :is(text, span, p) {
   color: var(--vs-navy-deep) !important;
   fill: var(--vs-navy-deep) !important;
 }
 
-/* Heading anchor links (#) — hidden by default, visible on hover.
-   LinkedIn/in-app browsers break the default Docusaurus hover behavior and
-   render a bare blue "#" that looks broken. Force-hide and re-show on hover. */
-.hash-link {
-  opacity: 0;
-  text-decoration: none;
-  padding-left: 0.5rem;
-  color: var(--ifm-color-primary);
-  transition: opacity 0.15s ease-in-out;
-}
-
-/* Show on heading hover (desktop) */
-h1:hover>.hash-link,
-h2:hover>.hash-link,
-h3:hover>.hash-link,
-h4:hover>.hash-link,
-h5:hover>.hash-link,
-h6:hover>.hash-link,
-.hash-link:focus {
-  opacity: 1;
-}
-
-/* Anchor headings themselves: keep the heading inline with the link */
-.anchor.anchorWithHideOnScrollNavbar,
-.anchor.anchorWithStickyNavbar {
-  scroll-margin-top: calc(var(--ifm-navbar-height) + 0.5rem);
-}
-
-/* In-app browsers (LinkedIn, Facebook, Twitter) ignore :hover entirely.
-   On touch devices, keep anchors hidden — users tap the heading to copy URL
-   via the browser share sheet instead. */
-@media (hover: none) {
-  .hash-link {
-    opacity: 0 !important;
-    pointer-events: none;
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-  }
-}
-
-/* Safe area for notched/cutout devices (iOS + Android in-app browsers, PWA) */
-body {
-  padding-top: env(safe-area-inset-top);
-  padding-left: env(safe-area-inset-left);
-  padding-right: env(safe-area-inset-right);
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-/* -------------------------------------------------------------------------- */
-/* PREMIUM DESIGN SYSTEM UTILITIES AND OVERRIDES                              */
-/* -------------------------------------------------------------------------- */
-
-/* Outfit loads from docusaurus.config.ts (stylesheets with preconnect headTags), because an @import placed
-   after other rules is ignored by browsers in unminified builds. */
-:root {
-  --ifm-font-family-base: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-    'Segoe UI Symbol';
-  --ifm-heading-font-family: var(--ifm-font-family-base);
-
-  /* Premium Soft Backgrounds & Borders */
-  --premium-border-color: var(--vs-border-soft);
-  --premium-glass-bg: rgba(246, 242, 231, 0.95);
-  --premium-glass-blur: blur(16px);
-  --premium-shadow-hover: 0 10px 40px -10px rgba(232, 123, 40, 0.35);
-
-  /* Transition durations */
-  --premium-transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-}
-
-[data-theme='light'] {
-  --premium-glass-bg: rgba(246, 242, 231, 0.88);
-  --premium-shadow-hover: 0 10px 40px -10px rgba(232, 123, 40, 0.25);
-}
-
-/* Glassmorphism Navbar */
-.navbar {
-  background-color: transparent !important;
-  border-bottom: none;
-}
-
-.navbar::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: var(--premium-glass-bg);
-  backdrop-filter: var(--premium-glass-blur);
-  -webkit-backdrop-filter: var(--premium-glass-blur);
-  border-bottom: 1px solid var(--premium-border-color);
-  z-index: -1;
-  pointer-events: none;
-}
-
-/* Glassmorphism Footer */
-.footer {
-  position: relative;
-  border-top: 1px solid var(--premium-border-color);
-  padding: 4rem 0;
-  overflow: hidden;
-}
-
-/* Add a glowing ambient light effect to the top of the footer */
-.footer::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 80%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--vs-orange), transparent);
-  box-shadow: 0 0 20px var(--vs-orange);
-  opacity: 0.5;
-}
-
-/* Micro-animations and cards. Only blog list cards are cards: in list views Docusaurus gives each post's
-   <article> the margin-bottom--xl class, and the single post page's <article> has none. Reading a post never
-   lifts or outlines the whole article, and no transform breaks position: sticky inside it. The generic
-   margin-bottom--xl spacing utility stays a plain margin everywhere else. */
-.card,
-article.margin-bottom--xl,
-.pagination-nav__link {
-  transition: var(--premium-transition);
-  border: 1px solid var(--premium-border-color);
-  border-radius: 0.75rem;
-}
-
-.card:hover,
-article.margin-bottom--xl:hover,
-.pagination-nav__link:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--premium-shadow-hover);
-  border-color: var(--ifm-color-primary);
-}
-
-article.margin-bottom--xl {
-  padding: 1.5rem;
-  background: var(--ifm-background-color);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .card:hover,
-  article.margin-bottom--xl:hover,
-  .pagination-nav__link:hover {
-    transform: none;
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms;
   }
-}
-
-/* Elevate Buttons */
-.button--primary {
-  background: var(--vs-orange);
-  border: none;
-  color: var(--vs-navy-deep);
-  box-shadow: 0 4px 15px rgba(232, 123, 40, 0.3);
-  transition: var(--premium-transition);
-  font-weight: 600;
-  letter-spacing: 0.5px;
-}
-
-.button--primary:hover {
-  transform: translateY(-2px);
-  color: var(--vs-cream-paper);
-  box-shadow: 0 6px 20px rgba(232, 123, 40, 0.45);
-  background: var(--vs-navy-ink);
-}
-
-/* Fancy Headings - Gradient Text */
-h1 {
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: var(--vs-navy-deep);
-}
-/* Mermaid: keep natural size, center it, and scroll sideways when wider than the column. */
-.docusaurus-mermaid-container {
-  overflow-x: auto;
-  margin: 1.5rem 0;
-  padding: 0.5rem 0;
-  text-align: center;
-}
-
-.docusaurus-mermaid-container svg {
-  max-width: none !important;
-  height: auto;
 }
