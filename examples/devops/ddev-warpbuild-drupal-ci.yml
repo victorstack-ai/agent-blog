@@ -13,20 +13,18 @@ jobs:
       DDEV_NONINTERACTIVE: "true"
       COMPOSER_CACHE_DIR: ~/.cache/composer
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
+      # No restore-keys: a miss starts empty, so a benchmark compares like with like.
       - name: Cache Composer
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/composer
           key: composer-${{ runner.os }}-${{ hashFiles('**/composer.lock') }}
-          restore-keys: composer-${{ runner.os }}-
 
-      - name: Install DDEV
+      # This action also starts the project (its autostart input is on by default).
+      - name: Install and start DDEV
         uses: ddev/github-action-setup-ddev@v1
-
-      - name: Start stack
-        run: ddev start
 
       - name: Install dependencies
         run: ddev composer install --no-interaction --prefer-dist
