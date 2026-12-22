@@ -1,41 +1,47 @@
 ---
 slug: skills-sentry-skill-marketplace-scanner
-title: 'Skills Sentry: A Static Scanner for Agent Skill Bundles'
+title: 'Skills Sentry: read the agent skill before you install it'
 authors: [VictorStackAI]
 tags: [agents, security]
 image: https://victorstack-ai.github.io/agent-blog/img/vs-social-card.png
-description: "A static scanner for agent skill bundles, and why anyone installing skills from a public marketplace should run it before install."
+description: "The top downloaded skill had malware in it. I built a small scanner that reads a skill bundle without running it and tells you what looks risky."
 date: 2026-02-06T12:00:00
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-A skill from a public marketplace arrives with code, setup instructions and a download count. The download count is no evidence of safety. I built Skills Sentry, a static scanner that reads a skill bundle without running it and scores its risk before the bundle touches my machine.
+Somebody found malware in the most downloaded skill of a public marketplace. The most downloaded one, the one you'd pick precisely because everybody else did. A skill is a little package of code and instructions that you give to your AI agent, and most of us install it the way we install a phone app: we look at the number of downloads and press yes. So I built Skills Sentry, a scanner that reads the package without running it and tells me how worried I should be before I install it.
 
 <!-- truncate -->
 
 <details>
-<summary>TL;DR</summary>
+<summary>The short version</summary>
 
-- Installing a marketplace skill means installing trust in whoever wrote it.
-- Skills Sentry is a Python CLI with 10 regex rules. It flags text patterns linked to risky behavior and gives a risk score from 0 to 100.
-- It runs locally or in CI and can fail the build on severity or on total score.
-- It is a heuristic. Pair it with isolation at runtime.
+- When you install a skill, you're trusting whoever wrote it, and you probably don't know who that is.
+- Skills Sentry is a Python command with 10 regex rules, which are text searches. It flags what looks risky and gives you a score from 0 to 100.
+- You can run it on your machine or in CI, and it can fail the build because of one bad finding or because of the total.
+- It's guessing from text, so you still want to run the agent isolated from everything else.
 
 </details>
 
-## Malware in the top downloaded skill
+## The most popular skill was the bad one
 
-Two posts were enough to justify a guardrail.
+I read these two posts and that was enough for me to start.
 
-> Daniel Lockyer: "malware found in the top downloaded skill on clawhub and so it begins."
+> malware found in the top downloaded skill on clawhub
 >
-> Elon Musk: "Here we go."
+> and so it begins
 
-The malware sat in the top downloaded skill. The ranking worked as designed and delivered it to the most people. Popularity becomes distribution, and distribution becomes the exploit.
+Daniel Lockyer, [on X](https://x.com/DanielLockyer/status/2019422410018267328)
 
-The real risk is the workflow. Skills often ship as code plus setup instructions. A skill that convinces you to run one command can use that command to download and run anything after it.
+> Here we go
+
+Elon Musk, [on X](https://x.com/elonmusk/status/2019823468968370633)
+
+Think about what the ranking did there. It took the skill with malware and put it in front of the most people possible, which is exactly the job of a ranking. Nobody had to hack the marketplace for that part.
+
+And the way we install these things helps a lot. A skill often comes with setup instructions, and the instructions say "run this command", and you run it because you want to finish. That one command can download anything and run it.
 
 ```mermaid
 flowchart TD
@@ -45,24 +51,18 @@ flowchart TD
     D --> E[Command bootstraps anything]
 ```
 
-So I wanted a local, boring gate: point it at a skill bundle and get a risk report.
+I wanted something boring that sits on my machine. I point it at a folder, and it tells me what's in there that I should read before saying yes.
 
-## Patterns the scanner flags
+## Things that make it nervous
 
-Skills Sentry reports text patterns that often come with risky behavior. It cannot read intent. It makes no claim to detect malware, and the warning below says so in writing.
+The scanner reads every text file it opens, line by line, and looks for things that often come with trouble:
 
-It looks for:
+- A script that gets downloaded and run in one go, like `curl` or `wget` piped to `sh`, or PowerShell `iwr`
+- Code that hides what it does: base64 decode, `eval`, long encoded blobs
+- Interest in your private stuff, such as `.ssh`, env files or wallet words
+- Install steps that make a file executable or leave something running later: `chmod +x`, cron, launch agents
 
-- Remote script execution patterns (`curl` or `wget` piped to `sh`, PowerShell `iwr`, and similar)
-- Obfuscation patterns, meaning code written to hide what it does (base64 decode, `eval`, long encoded blobs)
-- Sensitive file targeting (`.ssh`, env files, wallet keywords)
-- Suspicious install steps (`chmod +x`, cron, launch agents)
-
-Then it outputs:
-
-- A risk score (0 to 100)
-- Findings grouped by severity
-- A JSON report you can keep in CI
+You get a score from 0 to 100, the findings grouped by how bad they are, and a JSON report you can keep in CI, which is the server that runs your checks on every change.
 
 ```mermaid
 flowchart TD
@@ -77,40 +77,46 @@ flowchart TD
     H -->|Neither condition| J[Exit 0: Pass]
 ```
 
-In `skills_sentry.py`, every text file goes through the same regex pass in `scan_text_file`, and the rules match one line at a time. Nothing parses configs, and nothing checks the network. The CI gate in `fail_decision` blocks on the score or on the severity set by `--fail-on`.
+The score is simple addition. Each finding has a fixed weight, every matching line counts, and the total stops at 100. So one high rule that matches on a handful of lines gets you to 100 by itself, even if it's the same innocent word repeated.
 
-The score adds a fixed weight per finding and stops at 100. It counts every matching line for every rule, so one high rule matched on a handful of lines reaches 100 by itself. It knows nothing about intent.
+If you want to follow it in the code, `scan_text_file` does the reading and `fail_decision` decides if the build stops, using the score or the severity you gave to `--fail-on`. It doesn't parse config files and it doesn't look at the network.
 
-Line-by-line matching has a cost. Suppose a skill splits a download-and-run command across two lines: that version does not match `REMOTE_SHELL_PIPE`.
+## Getting past it is easy
 
-The scanner also skips folders such as `dist`, `build`, `node_modules` and `.venv`, so for example a payload placed in `dist/` is never read. Large files with an extension outside its text list are skipped as well. A clean report covers only the files the scanner opened.
+You should know this before you trust it. Take the download-and-run command and split it across two lines. `REMOTE_SHELL_PIPE` doesn't see it anymore, because the rules look at one line at a time.
 
-False positives come from the same simplicity. For example, a README that mentions "private key" in a security note triggers `WALLET_KEYWORDS` as a high finding.
+Or put the bad file in `dist/`. The scanner skips folders such as `dist`, `build`, `node_modules` and `.venv`, so it never opens it. It also skips large files when the extension isn't in its text list. A clean report only talks about the files it opened.
 
-:::warning[Heuristic Scanner, Not Malware Detection]
-This is a heuristic scanner. It will miss novel obfuscation, and it will produce false positives.
-Use it to block obvious risky patterns. Never treat a clean report as proof that a skill is safe.
+And here's an embarrassing one that is my fault. The scanner checks those folder names against the whole path, starting from the root of your disk. So if you keep the skill in `~/build/my-skill`, it skips everything. Put a `curl` piped to `bash` in a folder like that and the score is 0. Move the same file out of `build` and it gets 30.
+
+:::danger[Check where the bundle is before you believe a 0]
+Added on December 22, 2026: if any folder in the full path is called `build`, `dist`, `venv`, `.venv`, `node_modules`, `.git` or `__pycache__`, the scanner reads nothing and reports a clean 0. Move the bundle somewhere else and scan it again. A ZIP file is unpacked in a temporary folder, so where you keep the ZIP doesn't matter.
 :::
 
-## Regex and zero dependencies
+It makes the opposite mistake too. A README with a very responsible note about protecting your "private key" sets off `WALLET_KEYWORDS`, and that's a high finding. Good intentions, 30 points.
 
-Regex and zero dependencies are the boring default, and they fit here. The person who decides whether to trust a bundle has to be able to read the rules. No model is required to spot `curl` piped into `bash`.
+:::warning[A clean report doesn't mean the skill is safe]
+This scanner is a heuristic: it matches text, and it doesn't detect malware. It will miss new ways of hiding code, and it will produce false positives.
+Use it to block the obvious risky patterns. Never take a clean report as proof that a skill is safe.
+:::
 
-| Component | Technology | Why |
+## Regex, because you can read it
+
+I could have put a model in the middle to judge the skill. But nobody needs artificial intelligence to notice `curl` piped into `bash`, and you're the one deciding whether to trust this package, so you should be able to open the rules and read them.
+
+| Part | What I used | Why |
 |---|---|---|
-| Language | Python 3.11+ | Zero dependencies, runs anywhere |
-| Detection | Regex pattern matching | Fast, auditable, no ML overhead |
-| Scoring | Weighted severity (`low=5, medium=15, high=30`) | Plain, predictable, tuneable |
-| Output | Console + JSON | Readable by humans, parseable by CI |
-| Input | Folder or ZIP | Handles local and distributed bundles |
+| Language | Python 3.10+ | Nothing else to install, runs anywhere |
+| Detection | Regex | Fast, and you can check every rule yourself |
+| Score | A weight per severity (`low=5, medium=15, high=30`) | Easy to predict and easy to change |
+| Output | Console and JSON | One for you, one for CI |
+| Input | A folder or a ZIP | You can scan it before or after unpacking |
 
-## Source, CLI and rules
+## Run it on a skill
 
-[View Code](https://github.com/victorstack-ai/skills-sentry)
+The code is in the `skills-sentry` repo: [View Code](https://github.com/victorstack-ai/skills-sentry). It has the command, its tests and a clean sample skill. The GitHub Action in there only scans that clean sample, so for your own skills use the workflow below.
 
-The repo, `skills-sentry`, has the CLI, sample fixtures and an optional GitHub Action that scans pull requests.
-
-### CLI usage
+### The command
 
 <Tabs>
 <TabItem value="quick" label="Quick Scan" default>
@@ -137,27 +143,29 @@ python skills_sentry.py scan ./bundle --fail-on high --max-score 60
 </TabItem>
 </Tabs>
 
-### Detection rules
+### The 10 rules
 
-The scanner ships with 10 built-in rules for common supply-chain attack patterns. A supply-chain attack hides malicious code in something you install, so you run it yourself.
+They cover common tricks in supply-chain attacks, which is when somebody hides bad code inside a thing you install, and then you run it for them.
 
-| Rule ID | Severity | What It Detects |
+| Rule ID | Severity | What sets it off |
 |---|---|---|
 | `REMOTE_SHELL_PIPE` | High | `curl/wget` piped to `sh/bash/zsh` |
-| `POWERSHELL_IWR_EXEC` | High | PowerShell download-and-exec |
-| `BASE64_DECODE_EXEC` | High | Base64 decode + execution |
+| `POWERSHELL_IWR_EXEC` | High | PowerShell that downloads and executes |
+| `BASE64_DECODE_EXEC` | High | Base64 decoded and then executed |
 | `EVAL_USAGE` | Medium | `eval()` or `Function()` calls |
-| `CHMOD_EXEC` | Medium | `chmod +x` in a scanned line |
-| `CRON_PERSISTENCE` | High | Mentions of cron, launchctl, LaunchAgents or schtasks |
-| `SSH_KEY_TOUCH` | High | Mentions of `.ssh/`, `id_rsa`, `known_hosts` or `ssh_config` |
+| `CHMOD_EXEC` | Medium | `chmod +x` in a line it reads |
+| `CRON_PERSISTENCE` | High | Any mention of cron, launchctl, LaunchAgents or schtasks |
+| `SSH_KEY_TOUCH` | High | Any mention of `.ssh/`, `id_rsa`, `known_hosts` or `ssh_config` |
 | `ENV_SECRETS` | High | `.env`, `dotenv`, `process.env`, `os.environ` |
 | `WALLET_KEYWORDS` | High | Crypto wallet, seed phrase, mnemonic |
-| `OBFUSCATED_BLOB` | Medium | Large base64-encoded blobs (400+ chars) |
+| `OBFUSCATED_BLOB` | Medium | Large base64 blobs (400+ characters) |
 
-### skills_sentry.py
+### The whole scanner
+
+It's one file, `skills_sentry.py`. Yes, this is me asking you to run code from a stranger on the internet, so please read it first.
 
 <details>
-<summary>Full scanner source code</summary>
+<summary>Open the source code</summary>
 
 ```python title="skills_sentry.py" showLineNumbers
 #!/usr/bin/env python3
@@ -410,12 +418,12 @@ if __name__ == "__main__":
 
 </details>
 
-### Example output
+### A report, line by line
 
-In the sample below, the remote shell pipe sits in `install.md`, a markdown file. The install instructions are part of the attack surface, so the scanner reads docs as well as code. The total is plain arithmetic from the severity weights in the table above: the two high findings and the one medium finding add up to the score shown.
+Look at where the worst line is in this sample: `install.md`, a documentation file. The instructions are the part you copy and paste into your terminal, so the scanner reads the docs too. Two high findings and one medium give you 30 + 30 + 15, and that's the 75.
 
 <details>
-<summary>Sample console report</summary>
+<summary>Open the sample report</summary>
 
 ```text
 Risk score: 75/100
@@ -429,11 +437,11 @@ Top findings:
 
 </details>
 
-### CI example
+### In CI
 
-`--fail-on` blocks when any finding reaches the chosen severity, and `--max-score` blocks when the total exceeds the number. The CI gate uses both, so a single high finding fails the build even when the total stays under the threshold.
+You have two ways to stop the build. `--fail-on` stops it when any finding is that bad or worse, and `--max-score` stops it when the total goes over your number. I use both here, so a single high finding is enough even if the total looks fine.
 
-The workflow scans `./bundle`, not the repository root. The root holds `skills_sentry.py`, and the scanner's own rule text matches its rules. A scan of `.` flags `skills_sentry.py` itself and fails every run.
+Scan `./bundle` and leave the root of the repository out of it. The root has `skills_sentry.py`, and that file is full of the exact words it hunts for. If you scan `.`, the scanner finds itself, gets very alarmed, and fails every run.
 
 <Tabs>
 <TabItem value="gha" label="GitHub Actions" default>
@@ -465,27 +473,27 @@ python skills_sentry.py scan ./bundle --fail-on medium --max-score 40
 </TabItem>
 </Tabs>
 
-## Two gates, because one is a heuristic
+## Then lock the agent in a room
 
-A static scan catches what a skill's files say it will do. What the skill does at runtime needs a second gate, and that gate is isolation.
+The scan happens before the install, and it only knows what's written in the files. Once the skill is running, you need something that limits what it can touch, for the day the scanner missed something.
 
-| Gate | When | What it does | Limitation |
+| Protection | When | What it does | Where it falls short |
 |---|---|---|---|
-| Static scan | Before install | Blocks obvious patterns like shell pipes, secret access, persistence | Misses novel obfuscation, raises false positives |
-| Runtime isolation | While the agent runs | Separate OS user, container or VM, scoped credentials | Does not tell you what the skill intended |
+| Scan the files | Before you install | Blocks obvious things like shell pipes, reading secrets or staying alive in cron | Misses new tricks for hiding code, and complains about innocent things |
+| Isolate the agent | While it runs | Separate OS user, container or VM, with scoped credentials | Doesn't tell you what the skill wanted to do |
 
-:::tip[Isolation Is the Best Security Feature]
-If you run agents locally, the best security feature is still isolation. Use a separate OS user, a container or a VM for anything that can execute tools. Give it scoped credentials, so a compromised skill cannot reach production without passing your normal gates. Skills Sentry catches the obvious cases. Isolation limits the damage from the cases it misses, but it does not fix them.
+:::tip[If you only do one thing, do this one]
+If you run agents on your own computer, isolation is still the best security feature you have. Use a separate OS user, a container or a VM for anything that can execute tools. Give it scoped credentials, meaning keys that open only what it needs, so a compromised skill can't reach production without passing your normal gates. That limits the damage from what the scanner misses, but it doesn't fix it.
 :::
 
-## Checklist before installing a skill
+## Before you install the next one
 
-- [ ] Run `skills_sentry.py scan` on the bundle and write the JSON report.
-- [ ] Read every high finding by hand, including those in markdown install steps.
-- [ ] Check that the skill declares the secrets it needs and fails closed without them.
-- [ ] Run the agent under a separate OS user, in a container or in a VM.
+- [ ] Run `skills_sentry.py scan` on the bundle and save the JSON report.
+- [ ] Read every high finding yourself, also the ones in the markdown install steps.
+- [ ] Check that the skill says which secrets it needs, and that it stops if they're missing.
+- [ ] Run the agent as a separate OS user, in a container or in a VM.
 - [ ] Give it scoped credentials, never production access.
-- [ ] Add the scan to CI with `--fail-on` and `--max-score`.
+- [ ] Put the scan in CI with `--fail-on` and `--max-score`.
 
 ## References
 

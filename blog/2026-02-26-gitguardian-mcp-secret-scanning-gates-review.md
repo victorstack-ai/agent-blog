@@ -1,46 +1,52 @@
 ---
 slug: 2026-02-26-gitguardian-mcp-secret-scanning-gates-review
-title: "GitGuardian MCP: Make Secret Scanning a Hard Merge Gate"
+title: "GitGuardian MCP: if an agent opens the PR, the scan must block"
 authors: [VictorStackAI]
 tags: [devops, security, agents, ci-cd, review]
 image: https://victorstack-ai.github.io/agent-blog/img/vs-social-card.png
-description: "Agent-written pull requests need ggshield as a required CI check, a pre-commit hook for speed, and a logged break-glass path for exceptions."
+description: "A secret scanner that only warns will watch your API key get merged. How I'd set up ggshield so it blocks, and what to do when it's wrong."
 date: 2026-02-26T11:10:00
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-If AI agents can open pull requests, secret scanning has to block the merge. A scanner that only reports will write accurate notes about a key that already reached the protected branch. My baseline has three layers: a pre-commit hook for fast feedback, a required CI check for enforcement, and a break-glass path (a controlled emergency bypass) that policy governs and audit logs record.
-
-I reviewed the GitGuardian MCP integration pattern and tested it against agent-generated pull requests. MCP is the Model Context Protocol, a standard way for an AI agent to call external tools. My call: teams shipping AI-assisted code should adopt this now.
+Your AI agent opens a pull request with an API key inside. The scanner sees it, reports it correctly, and the pull request gets merged anyway. Now you have a leaked key and excellent documentation of the moment it happened. I reviewed the GitGuardian MCP integration pattern (MCP, the Model Context Protocol, is a standard way for an agent to use external tools) and tested it against pull requests made by agents. If you're shipping code that AI helped to write, I'd put this in now, and I'd make it block the merge.
 
 <!-- truncate -->
 
-## Failure modes without a gate
+## The scanner that only gives opinions
 
-Most setups I see have the scanner installed and set to advisory mode. In advisory mode the scanner reports findings but never stops a merge. That combination looks like security and behaves like a log file.
+You can have the scanner installed in advisory mode, which means it reports what it finds and never stops anything. It gives you the feeling of security, and what you really have is a log file.
 
-Teams that adopt agent-generated code often add scanners but keep them non-blocking. That pattern fails.
+With agents it gets worse, because they produce a lot of code and it often gets less review than the code a person wrote.
 
-:::info[Context]
-Leaked credentials reach protected branches in three cases: scans run only locally, CI jobs are optional, or exceptions are handled in chat instead of policy. Agent-generated code carries more risk because it arrives at high volume and often gets less review than human-written code.
+Say an agent commits a config file with a key in it. The local hook, the little check that runs on your machine at every commit, never ran. In CI, the server that checks each change, the scan is optional. So the scan can do its job perfectly, find the key, and the merge still goes through.
+
+There are four ways for that key to get through:
+
+| What goes wrong | Why |
+|---|---|
+| The scan only runs on your machine | The agent can skip local hooks |
+| The CI job is optional | Nobody made it required for the merge |
+| Exceptions get approved in the chat | There's no record and no policy behind it |
+| The scanner reports and doesn't block | The key gets to the protected branch anyway |
+
+:::info[Two changes cover all four]
+Make the scan a required status check, which is a check that must pass before the branch accepts the merge. And take the exceptions out of the chat and into a written policy with a log, because "I think somebody said it was fine" is hard to audit.
 :::
 
-| Failure Mode | Why It Happens |
-|---|---|
-| Scans run only locally | The agent can skip local hooks |
-| CI jobs are optional | The status check is not required for merge |
-| Exceptions in chat | No audit trail and no policy enforcement |
-| Scanner reports but does not block | The credential reaches the protected branch anyway |
+## Two places to run `ggshield`
 
-For example, suppose an agent commits a config file that contains an API key, the local hook never runs, and the CI scan is optional. The scan can flag the key correctly, and the merge still goes through.
+`ggshield` is the scanner from GitGuardian. You run it in CI, and that's the one that protects you. You also run it on your machine, so you find out early and the CI turns red less often. GitGuardian's own documentation asks you for the part everybody forgets:
 
-An exception approved in a chat thread has the audit trail of a hallway conversation. Every row in the table has the same fix. Make the scan a required status check, meaning a check that branch protection requires to pass before a merge, and move exceptions out of chat into a written, logged policy.
+> Be sure to add GitGuardian scan to your required status checks in your repository settings to stop pull requests with security issues from being merged.
 
-## The two layers in `ggshield`
+GitGuardian, [GitHub Actions integration](https://docs.gitguardian.com/ggshield-docs/integrations/cicd-integrations/github-actions)
 
-`ggshield` is the GitGuardian scanner, and it runs in two places. The CI gate is the control. The local hook is a convenience that makes the CI gate fail less often.
+:::warning[Did you copy the old workflow from here?]
+Corrected on December 22, 2026. The first version didn't have `fetch-depth: 0` or the `GITHUB_` variables that the GitGuardian template uses, so it could miss commits. Replace it with the one below.
+:::
 
 <Tabs>
 <TabItem value="ci" label="CI Gate (GitHub Actions)">
@@ -58,16 +64,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # highlight-next-line
+        with:
+          # highlight-next-line
+          fetch-depth: 0 # fetch all history so multiple commits can be scanned
       - name: GitGuardian scan
-        uses: GitGuardian/ggshield/actions/secret@v1.37.0
+        uses: GitGuardian/ggshield/actions/secret@v1.57.0
         env:
+          GITHUB_PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_PUSH_BASE_SHA: ${{ github.event.base }}
+          GITHUB_PULL_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GITHUB_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GITGUARDIAN_API_KEY: ${{ secrets.GITGUARDIAN_API_KEY }}
 ```
 
-Before copying this minimal workflow, compare it with the integration documentation linked below. I would use a disposable pull request to verify which commits the scan checks before relying on it. A required check cannot block a leak it never scans.
+`fetch-depth: 0` brings the whole history, and the `GITHUB_` variables tell the scanner where your changes start. I'd still open a disposable pull request with a fake key in an early commit, to see which commits it really checks. If the scan never looks at the commit with the key, it can be as required as you want and it won't block anything.
 
-Then set this workflow as a required status check in branch protection. When the check fails, the merge is blocked. Without that setting, the workflow is decoration.
+Then go to branch protection and mark this workflow as a required status check. Now when it fails, the merge is blocked. If you skip this step, the workflow is there to decorate the pull request.
 
 </TabItem>
 <TabItem value="local" label="Local Pre-Commit">
@@ -81,16 +93,16 @@ pip install ggshield
 ggshield install --mode local --hook-type pre-commit
 ```
 
-The `--mode local` option installs the hook in the current repository, and `--hook-type pre-commit` makes it run at each commit. That gives developers and agents fast feedback before code reaches CI.
+`--mode local` puts the hook in the current repository, and `--hook-type pre-commit` makes it run at each commit. You, or the agent, get the answer before the code goes to CI.
 
-It is not enough on its own, because agents can bypass local hooks. A pre-commit hook is a polite request to a process that never has to run it.
+But don't stop here, because agents can bypass local hooks. A pre-commit hook is you asking nicely.
 
 </TabItem>
 </Tabs>
 
-## Agent-safe policy contract
+## Treat the agent like a stranger
 
-I treat every code contribution an agent makes through MCP tooling as untrusted until it passes every gate below. The flow is short on purpose.
+Everything an agent contributes through MCP tools is untrusted for me until it passes all of this. Nothing personal.
 
 ```mermaid
 flowchart TD
@@ -104,55 +116,57 @@ flowchart TD
     G -->|Standard files| I[Merge allowed]
 ```
 
-| Gate | Purpose |
+| Check | What it stops |
 |---|---|
-| Secret scanning gate | Stop credential leaks |
-| Unit/integration tests | Stop functional regressions |
-| Ownership review for security-sensitive files | Stop unauthorized access changes |
+| Secret scan | Leaked credentials |
+| Unit and integration tests | Things that worked yesterday and broke today |
+| Review by the owner, for security-sensitive files | Access changes nobody authorized |
 
-:::caution[Reality Check]
-Installing the tool is the small part. If the secret-scanning job is not a required gate, you do not have a control. Minimal policy: no direct pushes to protected branches, and no bypass of required checks outside a documented, time-bound break-glass process.
+:::caution[Installing it is the easy part]
+If the secret-scanning job isn't required, you don't have a control. The minimum policy I'd accept: no direct pushes to protected branches, and nobody bypasses a required check outside a documented process that expires.
 :::
 
-## Rollout and break-glass
+## The day it blocks you for nothing
 
-The team pays the cost of enforcement when a false positive blocks a merge. A false positive is a finding that looks like a secret but is not one. Plan for that cost before the first blocked release, when nobody has patience for governance.
+It will happen. The scanner finds something that looks like a secret and isn't one, that's a false positive, and it blocks a release somebody is waiting for. At that moment nobody wants to hear about governance. So decide before that day who can open the door, for how long, and where it gets written. People call it break-glass, like the little box with the fire alarm.
 
-| Step | Action | Timeline |
+I'd do it in this order:
+
+| Step | What to do | When |
 |---|---|---|
-| 1 | Add the `ggshield` scan in CI and set it as required | Week 1 |
-| 2 | Add local/pre-commit scanning for faster fixes | Week 1 |
-| 3 | Track false positives and write explicit ignore governance | Week 2-3 |
-| 4 | Audit exception usage monthly and push it toward zero | Ongoing |
+| 1 | Add the `ggshield` scan in CI and make it required | Week 1 |
+| 2 | Add the local pre-commit scan, so people fix things faster | Week 1 |
+| 3 | Keep track of the false positives and write the rules for ignoring one | Week 2-3 |
+| 4 | Look at the exceptions every month and push them toward zero | Ongoing |
 
 <details>
-<summary>Break-glass process template</summary>
+<summary>A break-glass process you can copy</summary>
 
-When a legitimate false positive blocks a critical merge:
+When a real false positive blocks a critical merge:
 
-1. Requester files a break-glass request with justification
-2. Security team reviews within its agreed response time (SLA), for example 1 hour for a SEV-1, the highest-severity incident
-3. Time-bound exception granted (e.g., 24 hours)
-4. Exception logged with full audit trail
-5. Root cause addressed: either fix the false positive rule or refactor the code
-6. Exception revoked after time limit
+1. The person who needs it files a break-glass request and says why
+2. The security team reviews it within the response time they agreed (SLA), for example 1 hour for a SEV-1, the highest-severity incident
+3. They grant an exception with a time limit (e.g., 24 hours)
+4. The exception is logged with the full audit trail
+5. Somebody fixes the cause: the false positive rule, or the code
+6. The exception is revoked when the time is up
 
-Monthly audit: review all break-glass usage and reduce exceptions toward zero.
+Once a month, review every break-glass use and reduce the exceptions toward zero.
 
 </details>
 
-Apply the same pattern to any repo that feeds a build or deployment pipeline. That includes repos that receive AI-generated patches and automated dependency updates. Credentials that land in a repo get deployed with everything else.
+Do the same in any repo that feeds a build or a deployment, and that includes the ones that receive AI patches or automated dependency updates. If a key gets into the repo, it gets deployed with everything else.
 
-## Verification checklist
+## Go and check yours
 
-- [ ] `ggshield` runs in CI on pull requests and pushes to `main`
+- [ ] `ggshield` runs in CI on pull requests and on pushes to `main`
 - [ ] The scan is a required status check in branch protection
-- [ ] Direct pushes to protected branches are disabled
-- [ ] `ggshield install --mode local --hook-type pre-commit` is part of local setup
-- [ ] Security-sensitive files require ownership review
-- [ ] Break-glass exceptions are time-bound, logged and revoked on expiry
-- [ ] False positives are tracked and ignore rules have an owner
-- [ ] Exception usage is audited monthly
+- [ ] Nobody can push directly to protected branches
+- [ ] `ggshield install --mode local --hook-type pre-commit` is part of the local setup
+- [ ] Security-sensitive files need a review from their owner
+- [ ] Break-glass exceptions have a time limit, get logged and are revoked when they expire
+- [ ] Somebody tracks the false positives and owns the ignore rules
+- [ ] Somebody reviews the exceptions every month
 
 ## References
 
@@ -160,4 +174,4 @@ Apply the same pattern to any repo that feeds a build or deployment pipeline. Th
 - [ggshield GitHub Actions Integration](https://docs.gitguardian.com/ggshield-docs/integrations/cicd-integrations/github-actions)
 - [ggshield Repository](https://github.com/GitGuardian/ggshield)
 - [ggshield Secret Action](https://github.com/GitGuardian/ggshield/tree/main/actions/secret)
-- [GitGuardian MCP](https://github.com/GitGuardian/gg-mcp)
+- [GitGuardian MCP](https://github.com/GitGuardian/ggmcp)

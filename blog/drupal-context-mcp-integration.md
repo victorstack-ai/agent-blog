@@ -1,45 +1,44 @@
 ---
 slug: drupal-context-mcp-integration
-title: "Making Drupal Sites AI-Discoverable with MCP"
+title: "Let your AI ask Drupal which PHP it runs, without SSH"
 authors: [VictorStackAI]
 tags: [ai-engineering, agents, open-source, drupal, build]
 image: https://victorstack-ai.github.io/agent-blog/img/vs-social-card.png
-description: "A Drupal module that exposes a read-only site snapshot to AI agents, CI and monitoring through REST, HMAC, Drush and MCP, without SSH access."
+description: "A Drupal module that gives AI agents, CI and monitoring a read-only snapshot of your site through REST, a signed endpoint, Drush or MCP."
 date: 2026-02-16T18:30:00
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-Asking a Drupal site which PHP version it runs should not require an SSH key and a terminal. I built **Project Context Connector**, a Drupal module that exposes a read-only JSON snapshot of site configuration to AI agents, automation scripts and monitoring tools. Each tool reads the same snapshot through one of four interfaces: REST, an HMAC-signed endpoint (a request signed with a shared secret), Drush or native Model Context Protocol (MCP) support.
+You want to know which PHP version a Drupal site runs. So you find the SSH key, open a terminal, try to remember which server it was, and all of that to read a version number. That's silly. I built **Project Context Connector**, a Drupal module that hands out a read-only JSON snapshot of the site's configuration to AI agents, scripts and monitoring tools. There are four ways to ask for it: REST, an HMAC-signed endpoint (a request signed with a shared secret), Drush, or Model Context Protocol (MCP).
 
 <!-- truncate -->
 
+Corrected December 22, 2026: the database version is exposed by default, the MCP tool in version 1.2.0 checks no permission, and the signed request and Drush commands shown here before did not work.
+
 <details>
-<summary>TL;DR</summary>
+<summary>The short version</summary>
 
 - One module, one read-only snapshot, four ways to read it: REST, HMAC-signed endpoint, Drush, MCP.
-- With `drupal/mcp_server` installed, Claude Desktop calls the snapshot tool inside Drupal's process.
-- No PII, no secrets, database version off by default, rate limited through the Flood API at 60 req/min by default.
+- With the MCP server modules installed, Claude Desktop calls the snapshot tool inside Drupal's own process.
+- No user data or credentials in it. The database driver and version are included until you turn them off.
+- The two HTTP endpoints are rate limited through Drupal's Flood API, 60 requests per 60 seconds by default.
 
 </details>
 
-## Drupal sites that only answer over SSH
+## Your site knows, it just won't say
 
-A tool has no standard way to ask a Drupal site "What version of Drupal is running?" or "Which modules need security updates?". The usual answers are SSH access, manual Drush commands or parsing HTML pages. For an agency with dozens of client sites, those checks become a part-time job that nobody was hired to do.
+A tool has no standard way to ask a Drupal site "what version of Drupal is running?" or "which modules need security updates?". You end up with SSH, Drush commands typed by hand, or parsing HTML pages, which means scraping your own server to learn its version number.
 
-| Consumer | What it cannot do today |
+| Who is asking | What it can't do today |
 |---|---|
 | Support bots | Answer environment questions |
 | CI/CD pipelines | Adapt to site configuration |
 | AI assistants | Get real-time context about the stack |
 | Security monitoring | Run without a custom script for each site |
 
-Parsing HTML pages to learn a version number means scraping your own server. My fix is to expose the answer once, read-only, and let each tool read it through the access path it already supports.
-
-## One snapshot, four interfaces
-
-The module builds one JSON snapshot of site metadata and serves it four ways. Each interface matches a consumer from the table above.
+So my fix is to publish the answer once, read-only, and let each of them pick it up through a door it already knows how to open.
 
 ```mermaid
 flowchart TD
@@ -54,116 +53,150 @@ flowchart TD
     F --> J[Claude Desktop / AI Agents]
 ```
 
-MCP lets an AI assistant call a tool that another program exposes.
+MCP, if you haven't met it, is how an AI assistant calls a tool that another program offers.
 
-## Tech stack
+## Turn off the database version first
 
-| Component | Technology | Why |
-|---|---|---|
-| CMS | Drupal 10/11 | Target platform, service container |
-| Protocol | MCP via `drupal/mcp_server` | Native AI assistant integration |
-| Auth (REST) | Drupal permissions | Standard access control |
-| Auth (serverless) | HMAC-SHA256 with replay protection | No Drupal user session needed |
-| CLI | Drush command | CI/CD pipeline integration |
-| Caching | Drupal render cache + cache tags | No extra DB queries on cached hits |
-| Testing | Unit, kernel, functional + GitLab CI | Full coverage, production-ready |
+The snapshot carries Drupal and PHP versions, the themes, every active module with its version, path and security status, and a few flags such as maintenance mode, error level and last cron run. It also carries the database driver and version, and that one is on when you install.
 
-### The four access patterns
+:::warning[The database version is exposed by default]
+The install config sets `expose_database_version: true`. If the people or scripts reading the snapshot don't need it, turn it off:
 
-The REST call uses Drupal permissions. The signed call authenticates with an HMAC signature instead of a Drupal user. It sends the timestamp in `X-PCC-Timestamp` next to the signature in `X-PCC-Signature`.
+`drush cset project_context_connector.settings expose_database_version 0`
+
+Then run `drush cr`, so you're not looking at a cached answer.
+:::
+
+The default lives in [project_context_connector.settings.yml](https://github.com/victorjimenezdev/project_context_connector/blob/main/config/install/project_context_connector.settings.yml). Here's what comes back, as the README shows it:
+
+```json title="example response from README.md"
+{
+  "generated_at": "2025-08-23T12:00:00Z",
+  "drupal": {
+    "core_version": "10.3.x",
+    "php": {"version": "8.3.0"},
+    "database": {"driver": "mysql", "version": "8.0.36"},
+    "themes": {
+      "default": "olivero",
+      "admin": "claro"
+    },
+    "config_flags": {
+      "maintenance_mode": false,
+      "error_level": "hide",
+      "css_preprocess": true,
+      "js_preprocess": true,
+      "page_cache_max_age": 300,
+      "cron_last": 1724400000
+    },
+    "active_modules": [
+      {
+        "name": "node",
+        "label": "Node",
+        "version": "10.3.0",
+        "composer": "drupal/core",
+        "project": "drupal",
+        "origin": "core",
+        "path": "core/modules/node",
+        // highlight-next-line
+        "security_status": "current"
+      }
+    ]
+  },
+  "rate_limit": {
+    "threshold": 60,
+    "window_seconds": 60
+  },
+  "_meta": {
+    "cache": {"max_age": 300}
+  }
+}
+```
+
+The security status comes from what Drupal's Update module already has in cache, so building the snapshot doesn't call anybody outside. Until Drupal has fetched that data, you get `unknown`.
+
+## Four doors
+
+The REST call uses normal Drupal permissions, and the example with a username and password needs the `basic_auth` module. The signed one doesn't need a Drupal user at all. You put a secret in `settings.php` under `project_context_connector_api_keys`, and each request sends the key name, the time and a signature.
+
+```mermaid
+sequenceDiagram
+    participant S as Your script
+    participant D as Drupal
+    S->>S: join method, path and timestamp on three lines
+    S->>S: HMAC SHA256 with the secret, as hex
+    S->>D: send X-PCC-Key, X-PCC-Timestamp, X-PCC-Signature
+    D->>D: timestamp within 300 seconds?
+    D-->>S: snapshot, or 403
+```
 
 <Tabs>
 <TabItem value="rest" label="REST API" default>
 
-```bash title="rest-api-usage.sh"
-# Permission-gated REST endpoint
-curl -u user:pass https://site.com/project-context-connector/snapshot
+```bash title="from README.md"
+curl -u pcc_bot:STRONG-PASSWORD \
+  -H "Accept: application/json" \
+  https://your-site.com/project-context-connector/snapshot
 ```
 
 </TabItem>
 <TabItem value="hmac" label="HMAC Signed">
 
-```bash title="hmac-signed-usage.sh"
-# No Drupal user needed - HMAC authentication
-TS=$(date +%s)
-curl -H "X-PCC-Timestamp: $TS" \
--H "X-PCC-Signature: $(echo -n "$TS" | \
-openssl dgst -sha256 -hmac 'secret' -binary | base64)" \
-https://site.com/project-context-connector/snapshot/signed
+```bash title="examples/curl-signed.sh"
+#!/usr/bin/env bash
+set -euo pipefail
+
+BASE_URL="${BASE_URL:-https://example.com}"
+KEY_ID="${PCC_KEY_ID:-prompt-bot}"
+SECRET="${PCC_SHARED_SECRET:-change-me}"
+METHOD="GET"
+# Do not call this PATH: that would replace the shell's own command search path.
+SIGNED_PATH="/project-context-connector/snapshot/signed"
+TS="$(date +%s)"
+BASE="${METHOD}\n${SIGNED_PATH}\n${TS}"
+
+# Use openssl to compute hex hmac sha256
+SIG="$(printf "%b" "$BASE" | openssl dgst -sha256 -hmac "$SECRET" -r | awk '{print $1}')"
+
+curl -i "${BASE_URL%/}${SIGNED_PATH}" \
+  -H "Accept: application/json" \
+  -H "X-PCC-Key: ${KEY_ID}" \
+  -H "X-PCC-Timestamp: ${TS}" \
+  -H "X-PCC-Signature: ${SIG}"
 ```
 
 </TabItem>
 <TabItem value="drush" label="Drush">
 
-```bash title="drush-usage.sh"
-# Local or CI usage
-drush pcc:snapshot --format=json
+```bash title="from README.md"
+drush pcc:snapshot --pretty
 ```
 
 </TabItem>
 <TabItem value="mcp" label="MCP Tool">
 
-```json title="mcp-tool-definition.json"
-{
-  "name": "project_context_snapshot",
-  "description": "Get Drupal site context",
-  "input": {}
-}
+```php title="src/Plugin/tool/Tool/ProjectSnapshot.php, the tool declaration"
+#[Tool(
+  id: 'project_context_snapshot',
+  label: new TranslatableMarkup('Get Project Snapshot'),
+  description: new TranslatableMarkup(
+    'Returns sanitized, read-only project context including modules, themes, Drupal version, and configuration.'
+  ),
+  operation: ToolOperation::Read,
+)]
 ```
 
 </TabItem>
 </Tabs>
 
-### Snapshot contents
+About that comment in the script: until December 22, 2026, [curl-signed.sh](https://github.com/victorjimenezdev/project_context_connector/blob/main/examples/curl-signed.sh) called the variable `PATH`. That overwrites the shell's own `PATH`, so the script died with `date: command not found`. A very secure script, nothing got out. The copy that comes with version 1.2.0 still has it, so take this one.
 
-The snapshot holds what external tools need and nothing else: versions, module security status and theme configuration.
-
-```json title="snapshot-response.json" showLineNumbers
-{
-  "generated_at": "2026-02-16T18:00:00Z",
-  "drupal": {
-    "core_version": "10.3.0",
-    "php": {"version": "8.3.0"},
-    "database": {"driver": "mysql", "version": "8.0.36"},
-    "active_modules": [
-      {
-        "name": "views",
-        "version": "10.3.0",
-        "origin": "core",
-        // highlight-next-line
-        "security_status": "current"
-      }
-    ],
-    "themes": {
-      "default": "olivero",
-      "admin": "claro"
-    }
-  }
-}
-```
-
-Security update status comes from Drupal's Update module cache, so building the snapshot makes no outbound requests. The trade-off is freshness. The status is as current as that cache, and cron is what warms it.
-
-## MCP: the assistant asks Drupal directly
-
-The module also supports MCP through Drupal's Tool API. Install the `mcp_server` module alongside Project Context Connector, and AI assistants like Claude Desktop can query the site directly.
-
-:::tip[MCP calls skip HTTP]
-When Claude Desktop connects through Drush MCP, the tool call runs inside Drupal's process. There is no HTTP overhead, no authentication step and no CORS. It is the shortest path from "what PHP version is production running?" to an answer.
+:::caution[A signature works until it expires]
+The check is the signature plus a timestamp within 300 seconds. The code keeps no list of used signatures, so a captured request can be sent again inside that window. Use HTTPS and keep the headers out of your logs.
 :::
 
-```mermaid
-sequenceDiagram
-    participant C as Claude Desktop
-    participant D as drush mcp:server
-    participant P as Project Context Connector
-    C->>D: call project_context_snapshot
-    D->>P: run tool inside Drupal process
-    P-->>D: JSON snapshot
-    D-->>C: versions, modules, themes
-```
+## Claude asks the site directly
 
-The network's contribution to this feature is staying out of it. Install both modules and rebuild the cache:
+For MCP the module goes through Drupal's Tool API. Install `mcp_server` next to Project Context Connector and an assistant like Claude Desktop can ask the site itself.
 
 ```bash title="installation.sh"
 composer require drupal/mcp_server drupal/project_context_connector
@@ -171,7 +204,7 @@ drush en -y mcp_server project_context_connector
 drush cr
 ```
 
-Then point Claude Desktop at the Drupal root. The `cwd` line is the one that matters:
+Then point Claude Desktop at your Drupal root. The line that matters is `cwd`:
 
 ```json title="claude-desktop-config.json" showLineNumbers
 {
@@ -186,118 +219,59 @@ Then point Claude Desktop at the Drupal root. The `cwd` line is the one that mat
 }
 ```
 
-Claude can now answer "What PHP version is the production site running?" by calling the `project_context_snapshot` tool directly, without an HTTP request.
+The call runs inside Drupal's process: no HTTP, no CORS. The answer arrives formatted as text, with the raw data next to it.
 
-## Slack bot on the signed endpoint
-
-I built a companion Slack bot that uses these endpoints to answer team questions.
-
-```text title="slack-bot-interaction.txt"
-/drupal-env production
-
-Response:
-Production Environment:
-- Drupal: 10.3.0
-- PHP: 8.3.0
-- Database: MySQL 8.0.36
-- Modules needing updates: 0
-- Security status: All current
-```
-
-The bot authenticates with HMAC signatures, runs on AWS Lambda and costs pennies per month. It needs no SSH access, and no credentials are stored in the bot code.
-
-## Security: minimal by design
-
-A snapshot with nothing secret in it is a dull target, and that is the design goal. The module is secure by default, and anything added to the snapshot should keep it that way.
-
-:::caution[Keep the snapshot minimal]
-The snapshot includes versions, security status and configuration flags, and excludes database credentials, API keys and user information. Even the optional database version is off by default, per OWASP recommendation. Do not extend the snapshot with personally identifiable information (PII) or secrets.
+:::danger[In version 1.2.0 the MCP tool checks no permission]
+`checkAccess()` in that version returns "allowed" for any account, so whoever can reach your MCP server can read the snapshot. My mistake, and I fixed it on December 22, 2026: the [code on GitHub](https://github.com/victorjimenezdev/project_context_connector/blob/main/src/Plugin/tool/Tool/ProjectSnapshot.php) now asks for the "access project context snapshot" permission. Composer still installs 1.2.0 until there's a newer release, so with that one, control access at the MCP server.
 :::
 
-- Read-only operations, with no write endpoints.
-- Zero personally identifiable information (PII) exposure: no user data, emails or credentials.
-- Rate limiting through Drupal's Flood API (default: 60 req/min).
-- CORS allow-lists for browser clients.
-- HTTP caching with cache tags.
-- HMAC-SHA256 authentication with replay protection.
-- Optional database version hiding (OWASP recommendation).
+## The limits, and a Slack bot
 
-## Technical decisions
+I also built a Slack bot around these snapshots. If you want your own, the README has a [Slack example](https://github.com/victorjimenezdev/project_context_connector/blob/main/README.md) that answers `/site-info` with the Drupal and PHP versions and counts the modules waiting for security updates.
 
-Each interface exists because a consumer needs it. The optional MCP dependency had a cost in static analysis, because PHPStan has no concept of "optional". To PHPStan, a class that is not installed is a missing class.
+The HTTP side is protected like this:
+
+- Read-only, with no write endpoints.
+- Rate limiting per client through Drupal's Flood API (default: 60 per 60 seconds).
+- CORS allow-lists on the permission-gated endpoint.
+- Responses cached for 300 seconds by default, with cache tags.
+
+Before you depend on it, read what the [Drupal.org project page](https://www.drupal.org/project/project_context_connector) says:
+
+> "Use at your own risk! It may have publicly disclosed vulnerabilities."
+>
+> - [Project Context Connector on Drupal.org](https://www.drupal.org/project/project_context_connector)
+
+That's the standard notice for a project not covered by Drupal's security advisory policy. Version 1.2.0 was released on 16 February 2026.
 
 <details>
-<summary>Reasons for four interfaces</summary>
+<summary>How I got PHPStan to stop complaining</summary>
 
-Different use cases need different access patterns. MCP fits local AI assistants, REST APIs work for remote bots, Drush fits CI/CD pipelines, and HMAC signatures let serverless functions read the snapshot without managing Drupal sessions.
+PHPStan reads your PHP looking for mistakes, and has no idea what "optional" means. The MCP plugin uses classes from the optional Tool module, so to PHPStan they were missing classes. `phpstan.neon` now lists the plugin file under `excludePaths`, which leaves it out of the analysis. The catch is that nothing analyzes that file there.
 
 </details>
 
-<details>
-<summary>Limits on snapshot contents</summary>
+| Component | Technology | Why |
+|---|---|---|
+| CMS | Drupal 10/11 | Target platform, service container |
+| Protocol | MCP via Drupal's Tool API | Native AI assistant integration |
+| Auth (REST) | Drupal permissions | Standard access control |
+| Auth (serverless) | HMAC-SHA256 with a 300 second window | No Drupal user session needed |
+| CLI | Drush command | CI/CD pipeline integration |
+| Testing | Unit, kernel, functional + GitLab CI | Runs on the Drupal Association CI templates |
 
-I would add a field only when a consumer needs it and its value can be shared with every caller allowed to read the snapshot. The existing snapshot excludes credentials and user information.
+These are things I planned to explore, and they were not in version 1.2.0: custom field plugins for site-specific metadata, a GraphQL endpoint, webhook notifications on security updates and a multi-site dashboard.
 
-</details>
+## Check it before anything reads it
 
-<details>
-<summary>PHPStan challenge with optional MCP dependency</summary>
-
-The MCP integration uses an optional dependency (`drupal/tool`). PHPStan fails if that module is not installed, but the module cannot be required, because the HTTP and Drush features work without it. My fix: `phpstan.neon` uses `excludePaths` to skip the MCP plugin during analysis when the tool module is absent.
-
-</details>
-
-## Performance
-
-Every read comes from a cache that Drupal already maintains, so the endpoint does not add database queries.
-
-| Aspect | Detail |
-|---|---|
-| Cached responses | Full Drupal render cache with proper contexts |
-| Database queries | None. Uses cached module and theme lists from extension discovery |
-| Security updates | Reads from the Update module cache, already warmed by cron |
-| Response size | About 50KB typical for 100+ modules |
-
-## Installation (2 minutes)
-
-```bash title="quick-install.sh"
-composer require drupal/project_context_connector
-drush en -y project_context_connector
-drush cr
-```
-
-For MCP support, add `mcp_server`:
-
-```bash title="mcp-install.sh"
-composer require drupal/mcp_server
-drush en -y mcp_server
-```
-
-Grant the "access project context snapshot" permission to service users, or configure HMAC authentication.
-
-## For agencies with many Drupal sites
-
-The usual alternative is a custom script for each client, and the maintenance work grows with every client added. With this module, every site exposes the same interface for core version, PHP version, module security status and theme configuration, without SSH access. My judgment: the HMAC-signed endpoint matters most for serverless monitoring stacks that cannot keep a Drupal user session.
-
-## Planned work, none of it built yet
-
-The module is production-ready on Drupal.org, with unit, kernel and functional tests and GitLab CI pipelines. These are directions I plan to explore. None of them exists today:
-
-- Custom field plugins for site-specific metadata.
-- GraphQL endpoint alongside REST.
-- Webhook notifications on security updates.
-- Multi-site aggregation dashboard.
-
-## Verification checklist
-
-The third item is the check that matters: read the actual output before any tool reads it.
+Look at the real output with your own eyes before any tool does.
 
 - [ ] Install `drupal/project_context_connector` with Composer, enable it and run `drush cr`.
+- [ ] Decide about `expose_database_version`.
 - [ ] Grant "access project context snapshot" to a service user, or configure HMAC authentication.
-- [ ] Run `drush pcc:snapshot --format=json` and confirm the output contains no PII or secrets.
-- [ ] Confirm cron warms the Update module cache, because security status is read from it.
-- [ ] Leave the database version off unless a tool needs it.
-- [ ] For MCP, install `drupal/mcp_server` and point the Claude Desktop `cwd` at the Drupal root.
+- [ ] Run `drush pcc:snapshot --pretty` and read what would leave your site.
+- [ ] Confirm the Update module has data, because security status is read from it.
+- [ ] For MCP, limit who can reach the server and point the Claude Desktop `cwd` at the Drupal root.
 
 ## References
 

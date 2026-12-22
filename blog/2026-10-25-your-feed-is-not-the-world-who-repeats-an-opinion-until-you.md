@@ -7,89 +7,118 @@ tags:
   - ai-engineering
   - process
 image: https://victorstack-ai.github.io/agent-blog/img/2026-10-25-your-feed-is-not-the-world-who-repeats-an-opinion-until-you.jpg
-description: A feed is a selection by someone with interests, and repetition makes it feel true. Three cases, one pattern, and the checks that break the loop.
+description: You saw it ten times today, so it must be true, right? Three cases of who repeats things at you, what they get from it, and how I check.
 date: 2026-10-25T06:16:35
 ---
 
-The feed you scroll is a selection made by someone with interests, and repetition is the tool that turns that selection into what feels like reality. Before a message you saw ten times today changes what you believe, ask who benefits from you seeing it, find the primary source, and spend time outside the network. This is my observation and opinion, not a measured study.
+You open the phone in the morning and there's a message. You see it again at lunch, from another account, and again at night. By then it doesn't feel like something you read, it feels like something you know. But you didn't check it. Somebody just showed it to you ten times, and I'd like us to ask who, and what they get from it.
 
 <!-- truncate -->
 
-## Repetition makes a claim feel true
+## Repeat it enough and it feels true
 
-Psychologists call it the illusory truth effect: people judge a statement as more true after they have seen it repeated. The uncomfortable part is that knowing the answer does not protect you. Fazio, Brashier, Payne and Marsh reported in 2015, in the *Journal of Experimental Psychology: General*, that the effect appeared even when participants knew the correct answer ([PubMed 26301795](https://pubmed.ncbi.nlm.nih.gov/26301795/)).
+This has a name. Psychologists call it the illusory truth effect: when you see a statement many times, you start to believe it more.
 
-A 2020 study in *Psychological Science* found the effect in 5-year-olds, 10-year-olds and adults, and prior knowledge did not protect any age group ([Vanderbilt news, 2020-10-06](https://news.vanderbilt.edu/2020/10/06/study-shows-that-repeated-statements-are-more-often-judged-to-be-true-regardless-of-a-persons-age-or-prior-knowledge/)). My conclusion from that: "I know better" is not a defense. The defense is to control what gets repeated at you and to check where it came from.
+And I know what you're thinking, "that doesn't work with me, I know about this stuff". Well, bad news. In 2015 Fazio, Brashier, Payne and Marsh published a study in the *Journal of Experimental Psychology: General* where the effect appeared even when people knew the correct answer ([PubMed 26301795](https://pubmed.ncbi.nlm.nih.gov/26301795/)). They knew, and the repetition still worked on them.
 
-## A feed is a selection, and the selector has interests
+Another study, from 2020 in *Psychological Science*, found it in 5-year-olds, in 10-year-olds and in adults, and knowing things before didn't protect any of the groups ([Vanderbilt news, 2020-10-06](https://news.vanderbilt.edu/2020/10/06/study-shows-that-repeated-statements-are-more-often-judged-to-be-true-regardless-of-a-persons-age-or-prior-knowledge/)).
 
-A feed is the ranked list of posts a platform chooses to show you. Someone decides that ranking, and that someone can have a stake in what you believe. My read: repetition inside a feed is a ranking decision someone made, even when it looks like a crowd.
+:::info[Your brain, on repeat]
+So being smart won't save you here. What you can do is watch what gets repeated at you, and where it came from.
+:::
 
-The evidence on how much an owner steers the ranking is thin, and I want to be exact about it. A 2024 preprint by Timothy Graham (QUT) and Mark Andrejevic (Monash) found a sudden boost in engagement on Elon Musk's posts after July 2024. The authors describe it as possible algorithmic prioritization, not proof, and say platform opacity makes it hard to be certain ([QUT news](https://www.qut.edu.au/news/realfocus/tech-billionaire-elon-musks-social-media-posts-have-had-a-sudden-boost-since-july-new-research-reveals)).
+Here's the trip a claim takes, and the one exit I know:
 
-A preprint is a paper that has not finished peer review. The cases below do not depend on it, because in the first one the message comes directly from the person who owns the feed.
+```mermaid
+flowchart TD
+  A[Somebody posts a claim] --> B[A ranking decides you see it]
+  B --> C[You see it again at lunch and at night]
+  C --> D[It starts to feel like something you know]
+  C -->|You stop and look| E[Open the original outside the platform]
+  E --> F[Check it before you believe it]
+```
 
-## Case one: the platform owner is a player in the race
+## Somebody chose what you're looking at
 
-Elon Musk owns X. In October 2026 he posted "Talarico hates Texas" and "Talarico hates Texas and America" about James Talarico, the Democratic nominee for US Senate in Texas, who is running against Republican Ken Paxton, whom Musk supports ([CNBC, 2026-10-23](https://www.cnbc.com/2026/10/23/james-talarico-campaign-ad-elon-musk-texas-senate-election.html)). Talarico's campaign ad puts Musk's spending push in the race at about $190 million and says "Texas is not for sale"; that figure is the campaign's claim ([Quartz](https://qz.com/talarico-ad-elon-musk-190m-texas-senate-102326)).
+A feed is a list of posts that a platform decided to show you, in the order it decided. It looks like a crowd talking. But behind it there's a ranking, somebody owns that ranking, and that somebody can care a lot about what you end up believing.
 
-The same race also shows how context gets cut. Musk's America PAC got Community Notes on X over a clipped video of Talarico, because the clip cut off the rest of his sentence ([AOL news report](https://www.aol.com/news/elon-musk-pac-slapped-community-103027997.html)). The primary source is the full sentence, not the clip.
+How much does an owner push the ranking? The evidence is thin, and I don't want to sell it as more than it is. In 2024 Timothy Graham (QUT) and Mark Andrejevic (Monash) found a sudden boost in the engagement of Elon Musk's posts after July 2024. They call it possible algorithmic prioritization, they don't call it proof, and they say the platform is so closed that it's hard to be certain ([QUT news](https://www.qut.edu.au/news/realfocus/tech-billionaire-elon-musks-social-media-posts-have-had-a-sudden-boost-since-july-new-research-reveals)). It's also a preprint, a paper that hasn't finished its review by other researchers.
 
-I do not tell anyone how to vote, and this is not about the candidate. My point is the structure: the owner of the feed is also a player in the fight, and the repetition is the strategy. A slogan repeated by the person who owns the distribution is a campaign, whatever the timeline calls it.
+For what comes next you don't even need that study, because in the first case the message comes directly from the person who owns the feed.
 
-## Case two: insider alarm that doubles as capability marketing
+## Case one: the referee is also playing
 
-I use AI coding tools every day, so my skepticism here is about claims, not about the tools existing. On September 8, 2026, Jacob Coxon announced on X that he resigned from Anthropic, after three years of pretraining research at OpenAI and Anthropic ([Fortune, 2026-09-09](https://fortune.com/2026/09/09/anthropic-researcher-resigns-warn-ai-companies-gambling-with-lives/)). He wrote "Neither company is acting responsibly" and:
+Elon Musk owns X. In October 2026 he posted "Talarico hates Texas" and "Talarico hates Texas and America". Talarico is James Talarico, the Democratic nominee for US Senate in Texas, and he's running against the Republican Ken Paxton, the one Musk supports ([CNBC, 2026-10-23](https://www.cnbc.com/2026/10/23/james-talarico-campaign-ad-elon-musk-texas-senate-election.html)). Talarico answered with an ad that says "Texas is not for sale" and puts Musk's spending push in the race at about $190 million. That number is the campaign's claim, so take it as that ([Quartz](https://qz.com/talarico-ad-elon-musk-190m-texas-senate-102326)).
+
+In the same race, Musk's America PAC got a Community Note on X for a clipped video of Talarico. The clip cut off the rest of his sentence ([AOL news report](https://www.aol.com/news/elon-musk-pac-slapped-community-103027997.html)). So there you have a video where every word is real and you still come out knowing less than before you pressed play. That's why I want the full sentence and never the clip.
+
+I'm not telling anybody how to vote, and I'd say the same with the names swapped. What bothers me is how it's built: the person who owns the field, the microphone and the scoreboard is also playing the match. When he repeats a slogan there, that's a campaign, even if it shows up between a meme and a picture of somebody's lunch.
+
+## Case two: "this could kill us all", from the people who build it
+
+I use AI coding tools every day, so I'm not here to tell you they're smoke. It's the claims around them that I don't swallow so fast.
+
+On September 8, 2026, Jacob Coxon announced on X that he was leaving Anthropic, after three years of pretraining research at OpenAI and Anthropic ([Fortune, 2026-09-09](https://fortune.com/2026/09/09/anthropic-researcher-resigns-warn-ai-companies-gambling-with-lives/)). He wrote "Neither company is acting responsibly", and also this:
 
 > They are racing straight to self-improving superintelligence and gambling with our lives.
 >
 > Jacob Coxon, on X, as reported by [TIME](https://time.com/article/2026/09/15/ai-anthropic-researcher-quits-coxon-slowdown/) and Fortune
 
-Mrinank Sharma, head of Safeguards Research at Anthropic, also resigned, with an open letter saying the world is "in peril" ([The Hill](https://thehill.com/policy/technology/5735767-anthropic-researcher-quits-ai-crises-ads/)).
+Mrinank Sharma, who was head of Safeguards Research at Anthropic, also resigned, with an open letter that says the world is "in peril" ([The Hill](https://thehill.com/policy/technology/5735767-anthropic-researcher-quits-ai-crises-ads/)).
 
-Some of these people may be sincere. TIME reports that Coxon left two months before his equity would have vested and said the money barely factored into his decision ([TIME, 2026-09-15](https://time.com/article/2026/09/15/ai-anthropic-researcher-quits-coxon-slowdown/)). I claim no one's motive.
+Maybe they mean every word. TIME says Coxon left two months before his equity would have vested, and that the money barely factored into his decision ([TIME, 2026-09-15](https://time.com/article/2026/09/15/ai-anthropic-researcher-quits-coxon-slowdown/)). I'm not in anybody's head, so I won't tell you why they did it.
 
-My read: a warning that a model could end the world also tells the market the model is more powerful than it is, so alarm and capability marketing point in the same direction. TIME collected critics who make a related argument: Cohere CEO Aidan Gomez called the slowdown push "a cartel by any other name", arguing fear lets the largest firms set rules for competitors, and David Sacks called calls for intervention "regulatory capture" ([TIME, 2026-09-15](https://time.com/article/2026/09/15/ai-anthropic-researcher-quits-coxon-slowdown/)).
+But look at what the message does once it's out there. "Our product is so powerful that it could end the world" is a terrible warning and a fantastic ad. Both travel in the same sentence, and you can't buy only one.
 
-TIME also quotes an infrastructure engineer who called the AI-made virus extinction claims "total bogus". In the same period Dario Amodei, the CEO of Anthropic, published an essay warning misaligned AIs could, in as little as six to 12 months, be "capable of taking over the entire internet", and neither he nor Sam Altman committed to halting training ([TIME, 2026-09-15](https://time.com/article/2026/09/15/ai-anthropic-researcher-quits-coxon-slowdown/)). A warning that takeover capability could arrive in as little as six to 12 months, next to no commitment to stop training, reads to me as a capability claim with a warning label.
+I'm not the only one who sees something strange there. In the same TIME article, Aidan Gomez, the CEO of Cohere, calls the slowdown push "a cartel by any other name", because fear lets the biggest companies write the rules for the others. David Sacks calls the requests for intervention "regulatory capture". And an infrastructure engineer calls the claims about extinction by an AI-made virus "total bogus".
 
-The scream is not evidence. Ask for the evidence: a measurement, a published test, a document someone else can check.
+Around the same time, Dario Amodei, the CEO of Anthropic, published an essay warning that misaligned AIs could, in as little as six to 12 months, be "capable of taking over the entire internet". Neither he nor Sam Altman committed to stop training. So the house may catch fire this year, and nobody is putting down the matches. To me that reads like a product claim with a warning sticker on it.
 
-## Case three: "uncensored", billed per token
+Somebody screaming tells you that they're screaming. I'd ask for the measurement, the published test, the document that another person can check.
 
-The third pattern is a sales pitch. Paid services sell "uncensored" or "abliterated" open models by API, including DeepSeek variants. Abliteration is an edit to the model's weights, the numbers the model learned in training, that removes the refusal direction: the internal pattern linked to refusing a request.
+## Case three: "uncensored", and they charge you for the no
 
-One vendor, UplinkSwitch, lists a DeepSeek V4 Pro Uncensored model at $1.00 per million input tokens and $2.00 per million output tokens ([uplinkswitch.ai/uncensored](https://uplinkswitch.ai/uncensored)). A token is a small piece of text, and the bill counts them in both directions.
+This one is the funniest, because it's in the fine print.
 
-Now read the same vendor's fine print. It publishes no refusal rates, no quality comparison against the base model and no guarantee that a model will answer. It says refusal behavior "can change with each release", and that a refusal is free only when the response format flags it: "A refusal written as ordinary text is billed like any answer" ([uplinkswitch.ai/blog/glm-jailbreak](https://uplinkswitch.ai/blog/glm-jailbreak)).
+There are paid services that sell "uncensored" or "abliterated" open models through an API, DeepSeek variants included. Abliterated means that somebody edited the weights, the numbers the model learned in training, to take out the part linked to saying "sorry, I can't help with that".
 
-So the label reads as no limits, and the documented terms say: no measured refusal rate, no quality baseline, behavior that can change per release, and a bill for refusals that arrive as plain text. Nothing guarantees 100% success.
+One vendor, UplinkSwitch, lists a DeepSeek V4 Pro Uncensored at $1.00 per million input tokens and $2.00 per million output tokens ([uplinkswitch.ai/uncensored](https://uplinkswitch.ai/uncensored)). A token is a little piece of text, and you pay for the ones you send and for the ones you get back.
 
-Separately, abliterated DeepSeek V4.1 Flash forks were free to download on Hugging Face shortly after its September 2026 release ([shattered.io report](https://shattered.io/deepseek-v4-1-flash-uncensored-abliterated-2026/)). That is a different model from the V4 Pro the vendor prices, so it proves nothing about the paid one, and no source here shows that a free fork answers every request.
+Now go and read the same vendor's explanation. They don't publish how often the model refuses. They don't compare its quality with the original. They don't guarantee it will answer. They say "refusal behavior can change with each release". And a refusal is free only when the response format marks it as one, because "a refusal written as ordinary text bills like any answer" ([uplinkswitch.ai/blog/glm-jailbreak](https://uplinkswitch.ai/blog/glm-jailbreak)).
 
-## One pattern, three messages
+:::warning[Read the billing line before you pay]
+Read that again slowly. You pay for the model that never says no, it says no, and you get an invoice for the no.
+:::
 
-The three cases look unrelated until you put them side by side. The "who benefits" column is my judgment, not a documented motive.
+<details>
+<summary>There's a free version of this story too</summary>
 
-| Message | Who repeats it | Who benefits (my read) | What to check |
+Abliterated forks of DeepSeek V4.1 Flash were on Hugging Face shortly after its release in September 2026, free to download ([shattered.io report](https://shattered.io/deepseek-v4-1-flash-uncensored-abliterated-2026/)). It's a different model from the V4 Pro that the vendor sells, so it doesn't tell you anything about the paid one, and I didn't find a source that says the free one answers everything either.
+
+</details>
+
+## Put the three next to each other
+
+A senator, the end of the world and a chatbot with no manners. They don't look related until you ask the same question to all of them. The "who gets something" column is my opinion, I can't prove what anybody wanted.
+
+| Message | Who repeats it | Who gets something from it, in my opinion | What I'd check |
 | --- | --- | --- | --- |
-| "Talarico hates Texas" | The owner of X, on X | The side the owner supports in the race | The full quote and context in a source outside X |
-| Warnings that AI is dangerous or could take over | Departing lab researchers (Coxon, Sharma); an essay by Dario Amodei | Labs whose models sound more powerful; per critics in TIME, the largest firms setting rules | A measurement or document behind the warning |
-| "Uncensored" model, by API | Paid model vendors | The vendor, which bills refusals written as ordinary text like any answer | Refusal rates, quality comparison and billing terms in the vendor's own pages |
+| "Talarico hates Texas" | The owner of X, on X | The side that the owner supports | The full quote, in a source outside X |
+| AI is dangerous or could take over | Researchers who left the labs (Coxon, Sharma), and an essay by Dario Amodei | The labs, whose models sound more powerful. For the critics in TIME, the largest firms that would set the rules | The measurement or the document behind the warning |
+| "Uncensored" model, by API | The vendors that sell it | The vendor, who bills a refusal written as ordinary text like any answer | Refusal rates, quality comparison and billing terms, on the vendor's own pages |
 
-## Three checks that break the loop
+## What I do about it
 
-The illusory truth research says knowing the answer does not protect you. So these checks work on sources and exposure, not on willpower.
+Remember that knowing the trick doesn't protect you. So I don't trust my willpower here, I'd rather change what reaches me and where I look.
 
-- Ask who benefits from you seeing this message ten times today. If the answer includes the person who controls the feed, treat the repetition as distribution; it confirms nothing.
-- Find the primary source and test it:
-  - Open the original post, the full video, the study or the vendor's terms.
-  - Compare it with a source outside the platform.
-  - Look for a claim with a number you can check.
-  - Read the vendor's own fine print.
-- Spend time outside the network. The world outside the feed still exists, and it does not repeat one owner's selection at you ten times a day.
+- When you see the same message for the tenth time, ask who's happy that you saw it. If the answer is the person who controls the feed, then you've learned who has the loudspeaker. You still don't know if it's true.
+- Go and find the original. That's the full video, the study, the first post or the vendor's terms. Compare it with something outside the platform, look for a number you can check, and yes, read the fine print, that's where the good jokes are.
 
-The limitation: these checks cost time, and they do not make anyone immune. To verify this post itself, each event claim names its source; open the links beside the facts or in the references below.
+:::tip[Go outside, it's still free]
+Close the thing and go outside for a while. The world is still there, and it doesn't repeat one man's opinions at you ten times a day.
+:::
+
+This takes time, and it won't make you immune, or me. And you shouldn't trust me because I sound convinced, so the links are next to each claim, and all of them are here below.
 
 ## References
 

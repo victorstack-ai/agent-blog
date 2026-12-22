@@ -1,6 +1,6 @@
 ---
 slug: graph-engineering
-title: "Graph engineering: draw the workflow before the agent improvises one"
+title: "Graph engineering: draw the route before the agent invents one"
 authors:
   - VictorStackAI
 tags:
@@ -9,19 +9,19 @@ tags:
   - architecture
   - release-engineering
 image: https://victorstack-ai.github.io/agent-blog/img/graph-engineering.jpg
-description: Write the order down when you know it. A correct route still cannot prove a draft is good, and a hash cannot judge a change.
+description: If you know the order of the steps, write it down. The drawing picks what runs next, and it still can't tell you the draft is any good. Part 3.
 date: 2026-10-18T19:34:53
 ---
 
-When I know the order a workflow must follow, I write that order down explicitly and let the model work inside one step at a time. The drawn route decides what runs next. It cannot prove that a draft is good, and a stored hash can tell me approved bytes changed but not whether the change helped.
+If you already know the order things must happen in, why let the model figure it out again every time? I write the order down and let the model work inside one step at a time. That settles what runs next. It doesn't settle whether the draft is any good, and people tend to mix up those two.
 
 <!-- truncate -->
 
-## Graph engineering in this series
+## A map with boxes and arrows
 
-Graph engineering is my working name for workflow control-flow engineering. It is not a standardized discipline, and it has nothing to do with knowledge graphs.
+Graph engineering is my working name for deciding the control flow of a workflow. It isn't an official discipline, and it has nothing to do with knowledge graphs.
 
-I define state, nodes, edges, conditions, dependencies and routing explicitly. In plain words:
+Think of a board game: there are squares, arrows between them and rules for which arrow you take. These are the words, with what they mean:
 
 | Term | Plain meaning |
 | --- | --- |
@@ -32,13 +32,17 @@ I define state, nodes, edges, conditions, dependencies and routing explicitly. I
 | Dependency | A step that may run only after another step succeeded. |
 | Routing | The choice of which edge to follow. |
 
-This is part 3 of a series, alongside [harness engineering](https://victorstack-ai.github.io/agent-blog/harness-engineering) and [loop engineering](https://victorstack-ai.github.io/agent-blog/loop-engineering). The [LangGraph Graph API](https://docs.langchain.com/oss/javascript/langgraph/graph-api) describes nodes acting on state, connected by fixed and conditional edges. My content engine implements its state flow in TypeScript and does not require LangGraph.
+This is part 3 of a series, with [harness engineering](https://victorstack-ai.github.io/agent-blog/harness-engineering) and [loop engineering](https://victorstack-ai.github.io/agent-blog/loop-engineering). If you know [LangGraph Graph API](https://docs.langchain.com/oss/javascript/langgraph/graph-api), it describes nodes that act on state, joined by fixed and conditional edges. My content engine does its state flow in TypeScript and doesn't need LangGraph for it.
 
-## The route in my content engine
+> In short: nodes do the work; edges decide what runs next.
+>
+> [LangChain, LangGraph Graph API](https://docs.langchain.com/oss/javascript/langgraph/graph-api)
 
-Ideas from feeds go through `scan`, `ideas` and `brief`, while my own briefs skip the first two. The generation model has no tools and returns draft or revision text.
+## Where a draft can end up
 
-The check loop is the part worth drawing, because its exits decide where a draft can end up.
+In my engine, ideas from feeds go through `scan`, `ideas` and `brief`. When I write the brief myself, it skips the first two. The model that writes has no tools, it just returns the draft or the revision.
+
+The part worth drawing is the check, because a draft can only leave it in certain ways.
 
 ```mermaid
 flowchart TD
@@ -49,21 +53,21 @@ flowchart TD
   Check -->|fail, budget exhausted| Rejection[rejection]
 ```
 
-The revision budget is per run. A draft that keeps failing exits to rejection instead of revising forever.
+Each run has a budget of revisions, so a draft that keeps failing gets rejected instead of going around forever.
 
-The routing follows the checker's verdict and the remaining budget; literary judgment is absent from its job description. If the checker passes a weak draft, the route carries it to approval. I would test the checker before giving the route credit for quality.
+Notice what decides the route: the checker's verdict and how much budget is left. Nobody in that drawing knows if the text is good writing. If the checker lets a weak draft through, the arrows carry it happily to approval. So test the checker before you thank the graph for your quality.
 
-## Approval belongs to bytes
+## You approve this exact text
 
-The engine stores hashes of the checked and approved blog and LinkedIn bytes. A hash is a short fingerprint of the exact content, and `stageOf` compares the stored hashes with the hashes of the current bytes.
+The engine stores a hash of the blog and LinkedIn text that was checked and approved. A hash is a short fingerprint of the exact content, and `stageOf` compares the stored one with the fingerprint of what's there now.
 
-On a mismatch, the old acceptance no longer covers the current bytes. They count as drafted, and the publish path refuses them. Suppose I edit one word in an approved post: the fingerprint changes and the post is back to drafted.
+Say you fix one word in an approved post. The fingerprint changes, the old approval no longer covers it, the post counts as drafted again and the publish path refuses it. Nothing watches the file while you save; `stageOf` works out the stage when it compares.
 
-No watcher updates a stage on file save; `stageOf` derives the stage from the hash comparison. A hash is an excellent witness and a poor editor: it notices that the bytes changed and has no view on whether the change helped.
+The hash is very strict and a bit dumb. It knows you changed something. It has no idea if you made it better.
 
-## Publication is where graph state runs out
+## Once it's out, the graph can't see it
 
-Publication writes the blog, verifies its live page and cover, then posts to LinkedIn with the blog link in the first comment. If live verification fails, the run leaves a blog-only result for recovery.
+Publishing writes the blog, checks that the live page and cover are there, and only then posts to LinkedIn with the blog link in the first comment. If the live check fails, the run leaves a blog-only result to recover later.
 
 ```mermaid
 flowchart TD
@@ -72,32 +76,37 @@ flowchart TD
   V -->|no| B[Blog-only result for recovery]
 ```
 
-The LinkedIn post is an external side effect, meaning a change outside the engine that the engine does not own. Suppose a run stops after sending the share and before recording a confirmation: graph state alone cannot show whether the share reached LinkedIn.
+The LinkedIn post happens out in the world, where my engine doesn't own anything. Programmers call that an external side effect. Imagine the run stops after sending the share and before writing down the confirmation. Did it reach LinkedIn? The state in the graph can't tell you.
 
-:::warning[Reconcile before you repeat]
-An unconfirmed LinkedIn attempt must be reconciled before it is repeated.
+:::warning[Look before you repeat]
+If a LinkedIn attempt is unconfirmed, reconcile it (find out what happened on LinkedIn) before you try again.
 :::
 
-An edge says what runs next. It does not say whether the process may run it, or whether an earlier external action happened. My engine handles that uncertainty with attempt records, locking and reconciliation, again without requiring LangGraph.
+An arrow says what comes next. It doesn't say the process is allowed to run it, or that something outside already happened. My engine covers that with attempt records, locking and reconciliation, again with no LangGraph.
 
-[LangGraph Persistence](https://docs.langchain.com/oss/javascript/langgraph/persistence) describes checkpoints at super-steps and thread-specific state. My publication path is sequential, so there are no parallel publication branches to join.
+<details>
+<summary>How LangGraph saves where it was</summary>
 
-## Routing in the assistant setup
+[LangGraph Persistence](https://docs.langchain.com/oss/javascript/langgraph/persistence) talks about checkpoints and state kept per thread. My publishing path goes one step after another, so I have no parallel branches to join back.
 
-My separate assistant setup uses a role matrix and a delivery graph. Claude leads by default, another CLI reviews the underlying source, and browser QA checks nontrivial rendered changes.
+</details>
 
-Two CLI names in the role matrix are two labels; neither proves a second provider or an accurate review. I would read the reviewer's findings against the source.
+## A different graph for code
 
-## Hold the dependent step
+My assistant setup is separate from the content engine. It has a role matrix (who does what) and a delivery graph. Claude leads by default, another CLI reviews the actual source, and browser QA checks rendered changes that aren't trivial.
 
-My advice: when a prerequisite fails, hold the dependent step, report it, and recover from recorded state. The blog-only result works this way, because the LinkedIn share waits for a page that passed verification.
+Don't get too comfortable with two names in that matrix. Two CLI names don't prove two providers, or a good review. I'd read what the reviewer found and compare it with the code.
 
-This adds rigidity, and every branch I draw is a branch someone maintains. Exploratory work with no known order may need less prescribed flow. Drawing that order early could record a guess as if it were a requirement.
+## If a step fails, the next one waits
 
-## A safe check on a local target
+That's my advice in one line: hold the step that depends on the failed one, report it, and recover from what you recorded. It's why LinkedIn waits for a page that passed its check.
+
+It does make things more rigid, and every branch you draw is a branch you have to maintain. If you're exploring and you don't know the order yet, you may need less of this. Drawing it too early can turn a guess into a rule.
+
+## Test it at home
 
 :::tip[Keep it local]
-Run these checks against a local test target, with no actual public posts.
+Use a local test target for these, with no real public posts.
 :::
 
 | Test setup | Expected result |
@@ -109,5 +118,5 @@ Run these checks against a local test target, with no actual public posts.
 ## References
 
 - [LangGraph Graph API](https://docs.langchain.com/oss/javascript/langgraph/graph-api): nodes acting on state, fixed and conditional edges.
-- [LangGraph Persistence](https://docs.langchain.com/oss/javascript/langgraph/persistence): checkpoints at super-steps and thread-specific state.
+- [LangGraph Persistence](https://docs.langchain.com/oss/javascript/langgraph/persistence): checkpoints and thread-specific state.
 - Series: [harness engineering](https://victorstack-ai.github.io/agent-blog/harness-engineering), [loop engineering](https://victorstack-ai.github.io/agent-blog/loop-engineering), [the combined workflow](https://victorstack-ai.github.io/agent-blog/how-i-combine-harness-loop-graph-engineering).

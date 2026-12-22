@@ -1,8 +1,8 @@
 ---
 slug: agentic-ai-without-vibe-coding
-title: "Stop Vibe Coding Your AI Agents: Test Them Like Software"
+title: "Your AI agent works in the demo. Now write a test"
 authors: [VictorStackAI]
-description: "Vibe coding gives an AI agent a good demo and a fragile production life. Modular structure, mocked LLM calls and tests written first fix that."
+description: "Change the prompt, run it, looks good, ship it. That's vibe coding, and it breaks in production. This is how I build an agent with tests first."
 tags: [ai-engineering, agents, testing, python]
 image: https://victorstack-ai.github.io/agent-blog/img/vs-social-card.png
 date: 2026-02-21T10:00:00
@@ -11,44 +11,44 @@ date: 2026-02-21T10:00:00
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-Vibe coding an AI agent means you tweak a prompt, rerun it and ship when the output feels right. The feeling is the only check, and a feeling does not run in continuous integration (CI), the pipeline that tests every change. I build agents the way I build any other software: modular code, mocked dependencies (test stand-ins that return a fixed answer) and tests written before the logic.
+You change the prompt, you run the agent, the answer looks good, you ship it. That's vibe coding, and the whole quality process is you, looking at a screen and nodding. I build agents like any other software: the code in separate pieces, a fake model that always gives the same answer for the tests, and the tests written before the logic. It's less exciting, and it still works when you're not there to nod.
 
 <!-- truncate -->
 
 <details>
-<summary>TL;DR</summary>
+<summary>The short version</summary>
 
-- Split agent logic, the LLM service and configuration into separate modules.
-- Mock the LLM in unit tests. They should never make a real API call.
-- Version prompts, keep model names and keys in config, and test the error paths.
-- Connect real services only after the tests pass against mocks.
+- Keep the agent's logic, the call to the model and the configuration in separate modules.
+- In unit tests, fake the model. They should never make a real API call.
+- Version your prompts, keep model names and keys in config, and test what happens when something fails.
+- Connect the real services only after the tests pass with the fake ones.
 
 </details>
 
-## Vibe coding in practice
+## The demo always works
 
-Agentic AI moves fast. A few lines of code and a powerful large language model (LLM) produce an agent that does something that looks impressive, and the loop of tweak, rerun and watch is addictive. That loop is where the trouble starts.
+It's very easy to fall into this. With a few lines of code and a large language model (LLM) behind, you already have something that looks impressive. You tweak it, run it, watch it, and tweak it again. It's addictive, I get it.
 
-My definition of vibe coding: development without a clear structure, relying on intuition and manual spot-checks.
+The problem is what you're building meanwhile. There's no clear structure, and the only check is your intuition plus whatever you happened to try.
 
-:::info[Context]
-I see this pattern in every team adopting AI agents. The first prototype is fast and impressive. Then it breaks in production because nobody wrote tests, nobody versioned the prompts and nobody knows what the agent does with unexpected inputs.
+:::info[You know how this movie goes]
+The first prototype is fast and everybody loves it. Then it breaks in production, because nobody wrote tests, nobody versioned the prompts, and nobody knows what the agent does when a user writes something strange. If that sounds like your agent, start with one test for the strange input.
 :::
 
-| Vibe Coding Symptom | What Goes Wrong |
+You can recognize it by these:
+
+| What you see | What it does to you |
 |---|---|
-| Monolithic code | Agent logic, prompts and API calls live tangled in one script |
-| No tests | Verification means running the agent and eyeballing the output |
-| Fragile prompts | Prompts are magic strings with no versioning and no evaluation |
-| Hidden risks | No boundaries and no tests for unexpected inputs or model changes |
+| Everything in one script | The logic, the prompts and the API calls are tangled, so you can't touch one without the others |
+| No tests | To check it, you run it and look at the output |
+| Fragile prompts | They're magic strings, with no versions and nobody evaluating them |
+| Hidden risks | No limits, and no idea what happens with unexpected input or when the model changes |
 
-In this setup, the test suite is one person reading output and nodding. It covers every input that person thought to try, and nothing else. The replacement is a test file that runs the same checks on every change, including the unexpected inputs.
+You tested the inputs you thought of. Users are very good at thinking of other ones. A test file runs all of them again on every change, the strange ones too, and it doesn't get bored. Without it the agent breaks easily, only its author can maintain it, and I wouldn't trust it in production.
 
-Without that replacement, the agent is brittle, only its author can maintain it and nobody should trust it in production.
+## The boring order
 
-## The engineering-first workflow
-
-The order matters. The tests and the mocks come before the core logic, real services come in only after the tests pass against mocks, and end-to-end tests come before deploy.
+First the tests and the fakes, then the logic. The real services come in when the tests already pass, and before you deploy you test the whole thing from end to end.
 
 ```mermaid
 flowchart TD
@@ -63,12 +63,12 @@ flowchart TD
     H --> I[Deploy and Monitor]
 ```
 
-A mock is a test stand-in for a real dependency. It returns the answer the test configures and records how the code called it, so the test can check both.
+The fake is called a mock. It takes the place of the real thing, gives the answer you told it to give, and remembers how your code called it. So the test can check both: what your agent asked, and what it did with the answer.
 
 <Tabs>
 <TabItem value="project" label="Project Structure">
 
-The project keeps each concern in its own file. The agent logic is in `agent.py`, the LLM call is in `llm_service.py` and the tests are under `tests/`:
+Each thing lives in its own file. The agent's logic is in `agent.py`, a fake model is in `llm_service.py`, and the tests are in `tests/`. The repo also has `real_llm_service.py`, which calls a real model, and you change one import to use it:
 
 ```text title="structured-agent-example/" showLineNumbers
 structured-agent-example/
@@ -86,7 +86,7 @@ structured-agent-example/
 </TabItem>
 <TabItem value="test" label="A Sample Test">
 
-This test uses Python's `unittest.mock` to check the agent's behavior without calling a real LLM. The excerpt shows one test method; the imports and the enclosing test class are omitted:
+This agent reads a text and says if the feeling in it is positive. The test uses Python's `unittest.mock`, so there's no real model involved. It's one method of the test class, and I left out the imports and the class around it:
 
 ```python title="tests/test_agent.py" showLineNumbers
 @patch('structured_agent_example.llm_service.get_sentiment')
@@ -112,29 +112,35 @@ def test_run_positive_sentiment(self, mock_get_sentiment):
 </Tabs>
 
 <details>
-<summary>How the sample test works</summary>
+<summary>That test, line by line</summary>
 
-`@patch` replaces `get_sentiment`, so this test cannot reach the API. `assert_called_once_with` checks the arguments the agent sent: the text and the model name. The two `assertEqual` lines check that the agent turns the service's answer into the right result.
+`@patch` replaces `get_sentiment`, so this test can't reach the API even if it wants to. `assert_called_once_with` checks what the agent sent: the text and the name of the model. The two `assertEqual` lines check that the agent took the answer and built the right result with it.
 
 </details>
 
-The test checks the agent's own logic. It says nothing about the LLM's accuracy, and that is by design.
+You'll notice we told the model to say "positive", so of course it said "positive". That's on purpose. Here I want to know if my own code works, and if the model is any good at reading feelings is another test.
 
-## Vibe coding next to engineering-first
+## The same agent, built both ways
 
-The gap is widest on failure handling: one column has explicit error paths, and the other has "Hope it works" written where a plan should be.
-
-| Aspect | Vibe Coding | Engineering-First |
+| Part | Vibe coding | With some engineering |
 |---|---|---|
-| Structure | Single script | Modular components |
-| Testing | Manual spot-checks | Automated unit and integration tests |
-| Dependencies | Direct API calls everywhere | Mocked, injectable services |
-| Prompts | Hardcoded magic strings | Versioned, evaluated, configurable |
-| Configuration | Env vars scattered across the code | Versioned config files, keys from the environment |
-| Failure handling | Hope it works | Explicit error paths |
-| Maintainability | Only the author understands it | Any engineer can contribute |
+| Structure | One script | Separate modules |
+| Testing | You look at the output | Unit and integration tests that run by themselves |
+| Dependencies | API calls all over the code | Services you can replace with a mock |
+| Prompts | Magic strings in the code | Versioned, evaluated, configurable |
+| Configuration | Env vars spread around the code | Versioned config files, with the keys coming from the environment |
+| When it fails | Hope it works | Error paths that somebody wrote |
+| Who can maintain it | The author | Any engineer |
 
-"Hope it works" has one advantage: it needs no configuration file. It also needs no tests, which is how it reaches production unchecked. My call is to write the error paths down and test them, even in a script of under 50 lines.
+"Hope it works" is very popular, and I understand why: you don't have to configure anything. But write down what happens when the API doesn't answer, and test it, even in a small script. In my example repo I left it as a promise in the README:
+
+> Errors are caught and returned as structured responses, never as unhandled exceptions.
+
+From the README of [`structured-agent-example`](https://github.com/victorstack-ai/structured-agent-example)
+
+And there's a test that makes the mock fail with "API connection failed", to check that the promise is true.
+
+And don't leave the tests for later. If you bolt them onto a vibe-coded script at the end, you spend more effort and you still get little reliability. This is how I picture it:
 
 ```mermaid
 quadrantChart
@@ -148,37 +154,35 @@ quadrantChart
     Vibe with Tests Bolted On: [0.5, 0.35]
 ```
 
-Chart positions are schematic, not measured results.
+I placed those points by hand to show the idea. They're not measured results.
 
-The chart places the same split on effort and reliability axes. Tests bolted onto a vibe-coded script after the fact cost more effort and still buy little reliability. The structure has to come first for the tests to be worth writing.
-
-:::caution[Reality Check]
-Up-front structure sounds like overhead until you debug a production agent at 2 AM. That is when you find out the prompt changed three times, nobody updated the mock and nobody ever tested the error handling path. Structure built up front pays for itself on the first incident.
+:::caution[It looks like extra work until 2 AM]
+Imagine you're debugging the agent in production at 2 AM. You discover that the prompt changed three times, nobody updated the mock, and the code that handles errors was never tested by anyone. Do the structure at the beginning and it pays for itself in the first incident.
 :::
 
-## The four principles
+## Four habits, and none is about AI
 
-Each principle removes one symptom from the first table. None of them is specific to AI, and all of them apply to the simplest agent: my example project is under 50 lines of Python.
+You could do this with any program. In my example the whole agent is one file of 38 lines, and it still has its logic apart from the model and tests with a mock, so size is not an excuse.
 
-1. **Modular structure**: Separate the agent's main logic, the services that call external APIs such as LLMs, and the configuration. Each piece should be testable on its own.
+1. **Separate the pieces.** The agent's logic goes in one place, the services that call an external API like the LLM in another, and the configuration in another. You should be able to test each one alone.
 
-2. **Test-driven development (TDD)**: Write the tests that define what the agent should do before writing its core logic. This forces decisions about edge cases and expected outcomes before implementation.
+2. **Write the test first.** This is test-driven development, TDD for friends. When you write what the agent should do before the code, you have to decide what happens with the weird cases, and it's better to decide that now than during an incident.
 
-3. **Mocking dependencies**: Agent tests should never make real API calls. Mocks return a fixed answer in place of the LLM, so tests stay fast, predictable and free.
+3. **Fake what's outside.** Unit tests should never make real API calls. The mock always gives the same answer, so the tests are fast, they don't change their mind, and they're free.
 
-4. **Configuration as code**: Hardcoded model names, API keys and prompts are a liability. Model names and prompts live in versioned config files, such as YAML. API keys load from the environment, for example a .env file kept out of version control.
+4. **Take the settings out of the code.** Model names, keys and prompts written directly in the code are going to bite you. Put the model names and the prompts in versioned config files, like YAML. The API keys load from the environment, for example from a .env file that stays out of version control.
 
-## Checklist before an agent ships
+## Before you ship the agent
 
-Most items can be checked in the repository; the order of work and the monitoring need the history and the deploy setup. For the third item, run the unit tests with network access disabled. A test that passes with the network on and fails with it off was calling a real service.
+There's a nice trick for the third box: turn off the network and run the unit tests. If one passes with internet and fails without it, that test was calling a real service.
 
-- [ ] Agent logic, the LLM service and configuration live in separate modules.
-- [ ] Tests define the expected behavior before the core logic exists.
+- [ ] The agent's logic, the LLM service and the configuration are in separate modules.
+- [ ] The tests that say what it should do were written before the logic.
 - [ ] No unit test makes a real API call.
 - [ ] Prompts are versioned and evaluated.
-- [ ] Model names and prompts live in versioned config files, and API keys load from the environment.
-- [ ] Error paths and unexpected inputs have tests.
-- [ ] Real services are connected only after the tests pass, then end-to-end tests run, then the agent is deployed and monitored.
+- [ ] Model names and prompts are in versioned config files, and API keys load from the environment.
+- [ ] There are tests for the errors and for unexpected input.
+- [ ] Real services got connected after the tests passed, then came the end-to-end tests, and then the deploy, with monitoring.
 
 ## References
 

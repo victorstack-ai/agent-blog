@@ -1,54 +1,54 @@
 ---
-title: "Multi-Agent Reliability: Fix the Handoffs Before the Model"
+title: "Your agents aren't dumb, their handoffs are"
 slug: 2026-02-24-multi-agent-reliability-playbook-github-deep-dive
 authors: [VictorStackAI]
 tags: [agents, testing, playbook]
 date: 2026-02-24T18:25:00
-description: "GitHub's multi-agent failure patterns mapped to four controls: typed handoffs, state contracts, step-level evals and transactional rollback."
+description: "Why a team of AI agents trips over itself, and four fixes: typed handoffs, state contracts, checks after each step and rollback to a checkpoint."
 image: https://victorstack-ai.github.io/agent-blog/img/vs-social-card.png
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-Most multi-agent failures are orchestration failures, and a smarter model does not repair a handoff that never said what done means. Before I tune any model, I would implement four controls: typed handoffs, explicit state contracts, step-level evals and transactional rollback. GitHub's engineering deep dive, published on February 24, shows the same core pattern.
+You split one assistant into a little team of agents, and now they fail like a team. One passes work to the next without saying what "done" means, the next one guesses, and you go shopping for a smarter model. Most of these failures are in the orchestration, how the agents are wired together, and a smarter model doesn't repair that. Before tuning any model I'd put in four controls: typed handoffs, explicit state contracts, checks after each step (evals) and transactional rollback. GitHub published [an article about this](https://github.blog/ai-and-ml/generative-ai/multi-agent-workflows-often-fail-heres-how-to-engineer-ones-that-dont/) on February 24, and it also blames missing structure before the model. The four controls are my own list.
 
 <!-- truncate -->
 
-## Four failure patterns in multi-agent workflows
+## Four ways the team trips
 
-The deep dive covers what happens when a single coding assistant becomes several specialized agents. In this post I use three roles as examples: a planner, an implementer and a verifier. A handoff is the moment one agent passes its work to the next.
+I'll use three agents as examples: a planner, an implementer and a verifier. A handoff is the moment one of them passes its work to the next.
 
-The pain points the deep dive lists are practical, and none of them is about model intelligence:
+GitHub's article names shared state and implicit handoffs among the things that break when you add agents. Here's how I'd split the trouble, and none of it is about how clever the model is:
 
-1. Handoffs are ambiguous, so downstream agents infer missing context.
-2. Shared state mutates without schema discipline, causing drift and duplication.
-3. Success checks run at the end of the run, so bad branches accumulate cost.
-4. Failed steps are hard to isolate, so recovery means "start over" instead of rollback.
+1. Handoffs are ambiguous, so the next agent fills the gaps by inference.
+2. Shared state changes with no schema discipline (no agreed shape), so it drifts and gets duplicated.
+3. Success is checked at the end of the run, so a bad branch keeps piling up cost.
+4. A failed step is hard to isolate, so recovery means "start over" instead of going back.
 
-The last one is the most expensive. "Start over" has the precision of turning the laptop off and on again, and it pays the full token bill every time. The replacement is a checkpoint after every passed gate, so a failure rolls back one step instead of the whole run.
+The last one is the most expensive. "Start over" is turning the laptop off and on again, except you pay the whole token bill every time. What you want is a checkpoint, a saved good point, after every check that passes, so a failure takes you back one step.
 
 :::danger[One handoff, many retries]
-One weak handoff can trigger a cascade of retries across the planner, implementer and verifier roles. That failure costs both tokens and time.
+One weak handoff can set off a chain of retries across the planner, the implementer and the verifier. You pay for it in tokens and in time, so check the handoff before the next agent starts.
 :::
 
-## One control per failure pattern
+## One fix for each problem
 
-I put workflow design before model tuning. The table maps five failure patterns: the four pain points above, plus retry storms, which is the cascade of retries from the warning above. Each pattern gets one control and one rollback trigger, which is the condition that sends the run back to its last good checkpoint.
+I'd fix the workflow before touching the model. The table has five rows: the four problems above, plus retry storms, that chain of retries from the warning. Each one gets a control and a rollback trigger, which is what sends the run back to the last good checkpoint.
 
-| Failure pattern from GitHub deep dive | Reliability control | Implementation detail | Rollback trigger |
+| Failure pattern | Reliability control | Implementation detail | Rollback trigger |
 |---|---|---|---|
-| Missing context between agents | Typed handoff envelope | Every agent emits `goal`, `constraints`, `artifacts`, `done_criteria` | Envelope missing required keys |
-| Shared memory drift | State contract with versions | Keep `state_version` and an immutable event log per step | State schema validation fails |
-| Late quality detection | Step-level eval gates | Run checks after each agent output, not only at the end | Eval score below threshold |
-| Retry storms | Bounded retries + policy routing | Max retries per class (`format`, `tool`, `logic`) | Retry budget exhausted |
-| Full restart recovery | Transactional checkpoints | Snapshot repo + plan after each passed gate | Gate fails after side effects |
+| Missing context between agents | Typed handoff envelope | Every agent sends `goal`, `constraints`, `artifacts`, `done_criteria` | A required key is missing from the envelope |
+| Shared memory drift | State contract with versions | Keep `state_version` and an event log per step that nobody edits | State fails schema validation |
+| Problems found late | Eval gates on each step | Check after each agent output, not only at the end | Eval score below threshold |
+| Retry storms | Limited retries + policy routing | Max retries per class (`format`, `tool`, `logic`) | No retries left |
+| Restarting from zero | Transactional checkpoints | Snapshot repo + plan after each passed gate | A gate fails after side effects |
 
-## The typed handoff envelope
+## Put the handoff in a form
 
-The envelope is a strict JSON object that every agent emits when it passes work to the next one. An agent that infers missing context is guessing on the token budget, which is the most expensive way to read a ticket. For example, if the planner sends a goal with no `done_criteria`, the implementer has to decide on its own when the fix is finished.
+The envelope is a strict JSON object, basically a form with fixed fields, that every agent fills in when it passes work on. Without it, the next agent guesses, and you pay for the guessing. Say the planner sends a goal with no `done_criteria`. Now the implementer decides by itself when the bug is fixed, and it's a very generous judge.
 
-The fix is a set of required keys, `goal`, `constraints`, `artifacts` and `done_criteria`, with the envelope rejected at the boundary when any of them is missing.
+So `goal`, `constraints`, `artifacts` and `done_criteria` are required, and an envelope missing any of them gets rejected at the door.
 
 ```json title="handoff-envelope.json" showLineNumbers
 {
@@ -65,15 +65,17 @@ The fix is a set of required keys, `goal`, `constraints`, `artifacts` and `done_
 }
 ```
 
-This mirrors GitHub's emphasis on explicit structure in tool inputs and outputs, and it means the downstream agent no longer has to guess the goal, constraints or finish line. The `state_version` field ties each handoff to a numbered state, so the receiving agent knows which version of shared state it is working on.
+This part does come straight from GitHub's advice: typed schemas between agents, and explicit input and output schemas for tools. And `state_version` tells the receiving agent which numbered version of the shared state it's working on.
 
-## The state and eval loop
+> Treat schema violations like contract failures: retry, repair, or escalate before bad state propagates.
+>
+> [GitHub, Multi-agent workflows often fail](https://github.blog/ai-and-ml/generative-ai/multi-agent-workflows-often-fail-heres-how-to-engineer-ones-that-dont/)
 
-An eval is a check that runs on an agent's output and returns pass or fail. Here the checks run after every agent output, and retries have a budget. A retry loop without a budget is `while (true)` with an invoice attached.
+## Retries with a limit
 
-A max retry count per failure class (`format`, `tool`, `logic`) turns the loop into a decision. On a pass, the workflow commits a checkpoint and increments `state_version`. When the budget runs out, the workflow rolls back to the last checkpoint and escalates with a failure report.
+An eval is a check that runs on an agent's output and says pass or fail. Here it runs after every output. A retry loop with no limit is `while (true)` with an invoice attached.
 
-The immutable event log per step is there so a failed run can be replayed and traced to the step that broke it.
+So each kind of failure (`format`, `tool`, `logic`) gets a maximum number of retries. If the eval passes, the workflow saves a checkpoint and adds one to `state_version`. If the retries run out, it goes back to the last checkpoint and escalates with a failure report. The event log for each step is never edited, so you can replay a failed run and find the step that broke it.
 
 ```mermaid
 flowchart TD
@@ -87,9 +89,9 @@ flowchart TD
     G --> H[Escalate with failure report]
 ```
 
-## Evals that run per step
+## Check before the next agent sees it
 
-Each step gets checked before the next agent sees its output. The format, tool and task evals look like this:
+Every step's output gets checked before anybody builds on it. Here are the format, tool and task checks:
 
 <Tabs>
 <TabItem value="format" label="Format Eval" default>
@@ -133,24 +135,24 @@ Each step gets checked before the next agent sees its output. The format, tool a
 </TabItem>
 </Tabs>
 
-A fourth type, the policy eval, adds constraint checks such as `no-depr-api` and `no-secret` on top of the others.
+There's a fourth one, the policy eval, which adds rules such as `no-depr-api` and `no-secret` on top.
 
 | Eval type | Example check | Why it matters |
 |---|---|---|
-| Format eval | Output matches required schema | Prevents parser/runtime failures in the next agent |
-| Tool eval | Tool call used allowed inputs only | Prevents silent side effects and permission drift |
+| Format eval | Output matches required schema | The next agent doesn't choke on it |
+| Tool eval | Tool call used allowed inputs only | Stops silent side effects and permissions creeping |
 | Task eval | Unit target passed for scoped files | Catches regressions before the next handoff |
 | Policy eval | Constraints respected (`no-depr-api`, `no-secret`) | Keeps compliance and security intact |
 
-A deprecation warning lets a bad step pass with a note attached, and the next agent builds on it anyway. My call is to make it a hard stop.
+About that first rule. A deprecation warning lets the bad step through with a little note, and the next agent builds on top of it anyway. I'd stop it right there.
 
-:::tip[Deprecation is a failure]
-Treat deprecated APIs and deprecated workflow patterns as an immediate eval failure, not a warning. When an agent proposes a deprecated hook, function or integration path, fail fast and route it back with a replacement hint in the envelope.
+:::tip[Deprecated means failed]
+Make any deprecated API or workflow pattern fail the eval immediately. If an agent proposes a deprecated hook, function or integration path, send it back with the suggested replacement in the envelope.
 :::
 
-## Agent lifecycle states
+## Where a run can be
 
-Every run ends in one of two ways: checkpointed and back to idle, or rolled back and escalated with a report. No state leads to "start again from scratch".
+Follow the arrows: a run either saves its checkpoints and goes back to idle, or it rolls back and escalates with a report. No arrow says "start again from scratch".
 
 ```mermaid
 stateDiagram-v2
@@ -167,32 +169,33 @@ stateDiagram-v2
     Escalated --> [*]
 ```
 
-## Migration checklist
+## Moving your workflow over
 
-- [ ] Define typed handoff envelope schema
-- [ ] Implement state versioning and immutable event log
-- [ ] Add step-level eval gates after each agent output
-- [ ] Configure bounded retry budgets per failure class
-- [ ] Implement transactional checkpoints with rollback
-- [ ] Add deprecation check to policy eval
-- [x] Wire eval results into monitoring/alerting
+- [ ] Define the typed handoff envelope schema
+- [ ] Add state versioning and an event log nobody edits
+- [ ] Put an eval gate after each agent output
+- [ ] Set a retry limit for each failure class
+- [ ] Add transactional checkpoints with rollback
+- [ ] Add the deprecation check to the policy eval
+- [ ] Send eval results to monitoring and alerting
 
-To check that the controls work, I would test the failure paths, not the happy path. Send an envelope without `done_criteria` and confirm the boundary rejects it. Then exhaust a retry budget and confirm the run ends in `RolledBack` and `Escalated` with a failure report, not in a full restart.
+Then break it on purpose, because the happy path proves very little. Send an envelope without `done_criteria` and see it get rejected. Use up all the retries and see the run end in `RolledBack` and `Escalated` with a failure report, with no full restart.
 
-The controls have limits. The envelope check proves the keys exist, not that `done_criteria` is correct, so the task eval still has to catch a wrong goal. A snapshot of repo and plan after every passed gate also adds a cost to each step, which I accept because a full restart pays the whole token bill again.
+:::info[The envelope can't read minds]
+The envelope check proves the fields are there. `done_criteria` can still be wrong, so keep the task eval to catch a wrong goal.
+:::
+
+There's a price too: saving a snapshot of repo and plan after each passed gate makes every step a bit more expensive. I'll pay that, because a full restart pays the whole token bill again.
 
 <details>
 <summary>Related posts</summary>
 
-- Netomi enterprise lessons playbook
-- Flowdrop agents review
 - [Agentic AI without vibe coding](/agentic-ai-without-vibe-coding/)
 
 </details>
 
 ## References
 
-- https://github.blog/ai-and-ml/github-copilot/lessons-from-githubs-multi-agent-system/
-- https://github.blog/engineering/how-github-engineering-uses-mcp-github-copilot-to-ship-faster/
-- https://docs.github.com/en/github-models/prototyping-with-ai-models
+- GitHub, Multi-agent workflows often fail. Here's how to engineer ones that don't: https://github.blog/ai-and-ml/generative-ai/multi-agent-workflows-often-fail-heres-how-to-engineer-ones-that-dont/
+- GitHub Models, prototyping with AI models (GitHub retired the service on July 30, 2026): https://docs.github.com/en/github-models/prototyping-with-ai-models
 - https://modelcontextprotocol.io/specification/2025-06-18/schema

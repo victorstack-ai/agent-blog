@@ -1,6 +1,6 @@
 ---
 slug: loop-engineering
-title: "Loop engineering: observe, act, check, and know when to stop"
+title: "Loop engineering: your agent has to know when to stop"
 authors:
   - VictorStackAI
 tags:
@@ -8,79 +8,99 @@ tags:
   - agents
   - release-engineering
 image: https://victorstack-ai.github.io/agent-blog/img/loop-engineering.jpg
-description: Before an agent repeats an action, define the feedback it reads, when it stops, and the record that survives a crash. Part 2 of the series.
+description: Before an agent repeats something, decide what it reads back, when it stops and what it remembers after a crash. Part 2 of the series.
 date: 2026-10-18T19:35:10
 ---
 
-Before an agent repeats an action, I recommend defining the feedback it reads, the rule that stops it, and a recovery record that survives a crash. Loop engineering, in this series, means observing state, choosing an action, reading feedback and deciding to continue, retry, stop or hand back. That is my framing for these posts, not a standards claim.
+You press Post, the program dies, and now you don't know if the post went out. Press it again and maybe you posted twice. An agent in a loop hits this too, only it doesn't hesitate. So before I let one repeat anything, I want three things decided: what it reads back after acting, what makes it stop, and what it has written down in case it crashes.
 
 <!-- truncate -->
 
-This is part 2. The series also covers [harness engineering](https://victorstack-ai.github.io/agent-blog/harness-engineering), [graph engineering](https://victorstack-ai.github.io/agent-blog/graph-engineering) and [the combined workflow](https://victorstack-ai.github.io/agent-blog/how-i-combine-harness-loop-graph-engineering).
+This is part 2. The others are [harness engineering](https://victorstack-ai.github.io/agent-blog/harness-engineering), [graph engineering](https://victorstack-ai.github.io/agent-blog/graph-engineering) and [the combined workflow](https://victorstack-ai.github.io/agent-blog/how-i-combine-harness-loop-graph-engineering).
 
-## The weak spot is the gap after the action
+By loop engineering I mean the circle the agent goes around: look at how things are, pick an action, read what came back, and then continue, retry, stop or hand it back to you. It's how I use the words in this series, don't go looking for an official standard.
 
-The risky moment sits between an action and its confirmation. A loop with only two outcomes, success and failure, has no place to put a missing result, so it can misclassify it. Filed as success, a missing result is a passing test with no assertions: green, and proof of nothing.
+## "I don't know" is an answer too
 
-Not every loop has only two states. My publishing step records the attempt before the outcome exists.
+The dangerous moment is after the action and before the confirmation. If your loop only knows success and failure, where does "nothing came back" go? It has to lie and pick one. And if it picks success, you get a lovely green result that proves nothing.
 
-## `attempted` claims nothing it has not earned
+My publishing step avoids that by writing something down before it knows how things went.
 
-Before clicking Post, the engine records an attempt, and the persisted state is `attempted`. The status reports effort and leaves success to evidence. If the result is never confirmed, the attempt stays unresolved.
+## Write "attempted" before you click
 
-An unresolved attempt blocks the loop from publishing that item again while reconciliation searches for the post. Reconciliation here means looking at the target to find out whether the post is there. A lock prevents concurrent publish attempts, so two runs cannot publish at the same time.
+Before it clicks Post, my engine saves a record that says `attempted`. That word only claims that it tried. If nothing ever confirms the result, the record stays unresolved.
 
-These controls do not guarantee exactly-once delivery, which would mean the post appears one time, never zero and never two. The lookup can remain inconclusive, and then the loop does not know. The block keeps it from guessing.
+While it's unresolved, the engine won't publish that item again. Instead it goes to look at the target to see whether the post is there, which I call reconciliation. There's also a lock, so two runs can't publish at the same time.
 
-I call an unconfirmed result an unknown outcome. That is a label for the uncertainty. The stored state is still `attempted`, and no state is named unknown.
+This doesn't get you exactly-once delivery, where the post shows up one time, never zero and never two. Sometimes the lookup can't tell. Then the engine doesn't know, and the block keeps it from guessing.
 
-:::warning[Example, not an incident]
-Suppose a process stops after the click but before the outcome is saved. The earlier `attempted` record remains evidence that a post might exist. A loop that trusted only its own success log could find nothing there and post again.
+I call that an unknown outcome, but that's only my name for the doubt. What's stored is still `attempted`. No state is named unknown.
+
+```mermaid
+stateDiagram-v2
+    [*] --> attempted: saved before the click
+    attempted --> published: result confirmed
+    attempted --> attempted: lookup cannot tell so no repeat
+```
+
+:::warning[An example, not an incident]
+Say the process stops after the click and before it saves the result. The `attempted` record from before still tells you a post might exist. A loop that only trusted its success log would find nothing there and post again.
 :::
 
-## Retries need a ceiling per run
+## Retries run out
 
-In each autonomous preparation run, the engine checks a candidate and allows up to two revision calls. If the candidate still fails, that run rejects it and considers the next one. Manual draft and revise commands exist separately, so the ceiling applies per run.
+When my engine prepares content on its own, it checks a candidate and allows up to two calls to revise it. Still failing? That run rejects it and moves to the next one. I also have manual commands to draft and revise, so the limit of two is per run.
 
-On my subscription setup, retries spend time and context. I have no per-attempt bill to show, so the case for the ceiling rests on the stop rule alone, not on cost.
+I'm on a subscription, so a retry costs time and context. I don't have a bill per attempt to wave at you, so I'm not going to argue money. The loop needs a place to stop, and that's enough reason.
 
-The drafting model returns text with no tools, and the pipeline decides whether the candidate proceeds. That decision is only as good as the check behind it. A check earns trust only when it exercises the criterion it claims to judge; a verdict gives no evidence about a criterion the check did not exercise.
+The model that writes the draft only returns text, it has no tools. The pipeline decides if the candidate goes on, and that decision is as good as the check behind it. If the check never exercised something, its OK tells you nothing about that thing.
 
-## Decisions and triggers
+## What makes it go or stop
+
+> The task often terminates upon completion, but it's also common to include stopping conditions (such as a maximum number of iterations) to maintain control.
+>
+> [Anthropic, Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)
 
 | Decision | Trigger in my setup |
 |---|---|
-| Continue | The pipeline's check passes and the candidate proceeds. |
+| Continue | The pipeline's check passes and the candidate goes ahead. |
 | Retry | The check fails and the run still has revision calls left, up to two. |
-| Reject this candidate for this run | It still fails after two revisions; the run moves to the next candidate. |
-| Pause new runs only | The pause file exists at startup, so `runAuto` returns early; work already in flight continues. |
+| Reject this candidate for this run | It still fails after two revisions, so the run takes the next one. |
+| Pause new runs only | The pause file exists at startup, so `runAuto` returns early. Work already running continues. |
 | Hand back | Under my assistant rules, a planned stop writes a checkpoint with changed paths, checks and the next action. |
 
-## Pausing and stopping are different controls
+## Pausing is not stopping
 
-`runAuto` checks the pause file at startup and returns early if the file exists. Work already in flight is exempt: the file does not kill it. The LaunchAgent, the job that starts runs on a schedule, stays scheduled, and resume removes the file.
+:::caution[The pause file isn't a kill switch]
+`runAuto` looks for the pause file when it starts, and if it's there, it returns right away. A run that's already going doesn't care.
+:::
 
-Suppose someone creates the pause file in the middle of a run and expects the publish step to halt. The run continues, because the file is checked at startup and work already in flight is exempt. I would put that scope in the runbook, so nobody mistakes the pause file for a kill switch.
+The LaunchAgent, the job that starts runs on a schedule, stays scheduled, and resuming just removes the file.
 
-## Scope of the references
+So imagine you create the file in the middle of a run, sit back and expect publishing to halt. It doesn't. The run finishes what it was doing. I'd write that in the runbook in plain words, before somebody finds out live.
 
-Anthropic's [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) discusses environment feedback and stopping limits. Defining those triggers before a run is my recommendation.
+<details>
+<summary>What Anthropic says, and what I added</summary>
 
-Their [Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) discusses incremental work and progress records. The checkpoint for planned stops is my configured use of a progress record.
+Anthropic's [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents) talks about agents getting feedback from the environment and having stopping limits. Deciding those before the run is my advice.
 
-## Verify it on a disposable target
+Their [Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) talks about working in small steps and keeping progress records. My checkpoint for planned stops is my own use of that idea.
 
-Run this against a local disposable target. Nothing in it should be irreversible.
+</details>
 
-1. Point the loop at a local target you can delete afterward.
-2. Stop the process after the action and before the outcome is saved.
+## Try it where nothing can get hurt
+
+Use a local target you can throw away, with nothing irreversible in it.
+
+1. Point the loop at that local target.
+2. Stop the process after the action and before the result is saved.
 3. Open the recovery record.
-4. Confirm the attempt is still unresolved.
+4. Confirm the attempt still shows as unresolved.
 5. Start the loop again.
 6. Confirm it refuses to repeat that item.
-7. Inspect the target yourself before you clear the record.
+7. Look at the target yourself before you clear the record.
 
-The limitation stays: a lookup can remain inconclusive, and none of this gives exactly-once delivery. When the lookup cannot decide, I would have a person check the target before clearing the block. If a target confirmed every action with a lookup that never came back inconclusive, I would revisit how strict the block is.
+Remember the lookup can come back with no answer. When it does, I'd have a person check the target before clearing the block. If your target always gave a clear yes or no, I'd rethink how strict the block needs to be.
 
 ## References
 

@@ -1,58 +1,75 @@
 ---
 slug: 2026-02-28-cloudflare-toxic-combinations-compound-signal-checklist
-title: "Cloudflare's toxic combinations as a compound-signal checklist"
+title: "Two harmless changes, one outage: a toxic combinations checklist"
 authors: [VictorStackAI]
 tags: [devops, security, ci-cd, agents, playbook]
 image: https://victorstack-ai.github.io/agent-blog/img/2026-02-28-cloudflare-toxic-combinations-compound-signal-checklist.png
-description: "Two normal changes in one window cause outages that per-signal alerts miss. A correlation playbook and pre-deploy gates from Cloudflare's postmortem."
+description: "Each alert is fine on its own and the site is still down. Which quiet signals to pair, and what should block a deploy before it ships."
 date: 2026-02-28T20:30:00
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-Two valid changes to the same service inside fifteen minutes at 2 a.m. is where the outage lives, and single-metric dashboards stay green the whole time. Cloudflare wrote a postmortem about this blind spot: stacked low-signal anomalies that every alert checks alone and nobody checks together. I turned it into an enforceable playbook, so the next on-call learns the pattern from a document and not from an incident.
+Picture 2 a.m. Two changes go into the same service fifteen minutes apart, both valid, both reviewed, and something breaks while every dashboard that looks at one number stays nicely green. Cloudflare wrote about small signals that add up into a security incident, and I turned that idea into a playbook for deploys, so whoever is on call next can read about this trap instead of meeting it in person.
 
 <!-- truncate -->
 
-<details>
-<summary>TL;DR</summary>
+:::note[Updated 2026-12-22: I had the source wrong]
+An earlier version quoted a sentence that isn't in Cloudflare's post, under a wrong title, date and a dead link. The [real article](https://blog.cloudflare.com/toxic-combinations-security/) is linked below.
+:::
 
-- Pair one control-plane signal (deploy, config, policy) with one data-plane signal (latency, errors, timeouts) inside a fixed window.
-- Start with deterministic rules. Add ML anomaly scoring later.
-- Block autonomous merge or deploy when checklist items 4, 5, 8 or 9 fail.
+<details>
+<summary>The short version</summary>
+
+- Pair a change to the setup (deploy, config, policy) with a symptom users feel (latency, errors, timeouts) inside a time window.
+- Write plain rules first. ML anomaly scoring can come later.
+- If checklist items 4, 5, 8 or 9 fail, nothing merges or deploys on its own.
 
 </details>
 
-## Toxic combinations defined
+## What a toxic combination is
 
-> "Incidents often come from individually normal events that become dangerous only when correlated in a short time window."
+Cloudflare's post, [Toxic combinations: when small signals add up to a security incident](https://blog.cloudflare.com/toxic-combinations-security/), is about attackers, and it starts here:
+
+> "Minor misconfigurations, overlooked firewall events, or request anomalies feel harmless on their own."
 >
-> Cloudflare, [The Curious Case of Toxic Combinations](https://blog.cloudflare.com/the-curious-case-of-toxic-combinations/)
+> Cloudflare, [Toxic combinations](https://blog.cloudflare.com/toxic-combinations-security/) (February 27, 2026)
 
-A toxic combination needs two kinds of signal. A control-plane signal is a change to how the system is configured: a deploy, a config change, a policy update. A data-plane signal is a symptom on the request path that users hit: latency, errors, timeouts.
+Then those small things converge and somebody gets breached. Their ingredients are things like bot traffic, a sensitive path such as an admin or debug page, an odd anomaly and a misconfiguration.
 
-:::info[Context]
-Single-metric alerting fails here. Each signal in the playbook below is normal on its own and would not trigger an alert; the danger is the pair. The fix is a playbook that names which low signals to pair, gives each pair a correlation window, and ties escalation thresholds to blast radius, meaning how much of the system and its users a failure can reach.
+```mermaid
+flowchart TD
+  A[Bot traffic] --> E{Looked at together}
+  B[Sensitive path such as an admin page] --> E
+  C[Odd request or response] --> E
+  D[Misconfiguration or weak spot] --> E
+  E --> F[Toxic combination worth acting on]
+```
+
+The deploy angle is mine, not theirs. I'm borrowing the idea and pointing it at your own changes. For that you need two kinds of signal. A control-plane signal is somebody changing how the system is set up: a deploy, a config change, a policy update. A data-plane signal is the symptom on the path your users actually hit: slow responses, errors, timeouts.
+
+:::info[Why your alerts stay quiet]
+Every signal in the playbook below is normal on its own and wouldn't trigger an alert. The danger is the pair. So you write down which quiet signals to pair, give each pair a time window, and escalate according to blast radius, meaning how much of the system and how many users a failure can reach.
 :::
 
-## The gap that per-signal alerting leaves
+## Everybody checks their own thing
 
-Every control in this chain passes its own test. The outage happens in the gap between them, and no control owns the gap.
+It goes like this.
 
-1. A change is valid in isolation.
-2. Another change is also valid in isolation.
-3. Existing controls evaluate each signal separately.
-4. No control evaluates the combination in real time.
-5. A low-probability overlap becomes a high-impact outage.
+1. A change is valid.
+2. Another change is also valid.
+3. Your controls look at each signal separately.
+4. Nothing looks at the two together in real time.
+5. An unlikely overlap becomes a big outage.
 
-Take TC-02 from the playbook below. A WAF managed-rule update is a routine change, and a 1.5x rise in 403 responses on authenticated paths does not page anyone by itself. Two quiet signals, one loud problem.
+Take TC-02 from the playbook. Updating a managed rule in your WAF (web application firewall) is routine, and 1.5 times more 403 "forbidden" responses for logged-in users doesn't page anybody by itself. Two quiet things, one loud problem, and a room full of people saying their part was fine. They're right, too, which is the annoying bit.
 
-My call: write the pairs down before adding any new tooling. Step 4 is the missing piece, and the playbook below is that list of pairs, with windows and thresholds.
+So before you buy another tool, write the pairs down. Step 4 is the hole, and a list of pairs with windows and thresholds is what fills it.
 
-## Alert-correlation playbook
+## The playbook
 
-Each row pairs one change with one symptom, gives the pair a window, and names the condition worth waking someone for. The second tab maps triggers to severity tiers, from SEV-3 (lowest) to SEV-1 Critical.
+Each row puts one change next to one symptom, with a window and the moment it's worth waking somebody. The second tab says how bad it is, from SEV-3 (lowest) to SEV-1 Critical.
 
 <Tabs>
 <TabItem value="combos" label="Toxic Combinations">
@@ -73,7 +90,7 @@ Each row pairs one change with one symptom, gives the pair a window, and names t
 
 | Trigger | Escalation | Required Actions |
 |---|---|---|
-| 1 toxic combo, non-critical path | SEV-3 | Assign incident lead, freeze non-critical deploys |
+| 1 toxic combo, non-critical path | SEV-3 | Name an incident lead, freeze non-critical deploys |
 | 1 combo on auth/payments OR 2 combos in same service | SEV-2 | Incident bridge, canary-only deploy mode, page service + platform owner |
 | 2+ combos across 2+ services or multi-region | SEV-1 | Org deploy freeze, rollback/kill-switch within 10 min |
 | Customer-visible data risk or burn >10%/hour | SEV-1 Critical | Executive comms, status page, forensic timeline owner |
@@ -81,9 +98,9 @@ Each row pairs one change with one symptom, gives the pair a window, and names t
 </TabItem>
 </Tabs>
 
-## Correlation rules to implement first
+## Start with rules a sleepy person can read
 
-Start with deterministic rules, meaning fixed if-then conditions a person can read, before ML anomaly scoring. My call: at 2 a.m., a rule the on-call can read is worth more than a score they have to trust.
+I mean fixed if-then conditions, before any ML anomaly scoring. At 2 a.m. I'd take a rule I can read over an anomaly score that asks me to have faith.
 
 ```mermaid
 flowchart TD
@@ -101,17 +118,17 @@ flowchart TD
     J -->|No| L[Continue monitoring]
 ```
 
-1. Group by `service + env + region + deploy_sha` in rolling windows.
-2. Require at least one control-plane signal (deploy, config, policy) and one data-plane signal (latency, errors, timeouts).
-3. Suppress duplicate pages for 15 minutes after acknowledgment, and keep the event count rising in the timeline.
-4. Attach runbook links by combo ID (`TC-01` to `TC-08`) in the page payload.
-5. Promote to the next severity tier if the condition persists for 2 windows.
+1. Group events by `service + env + region + deploy_sha` in rolling windows.
+2. Ask for at least one control-plane signal (deploy, config, policy) and one data-plane signal (latency, errors, timeouts).
+3. After somebody acknowledges, stop repeat pages for 15 minutes, but keep counting events in the timeline.
+4. Put the runbook link for the combo ID (`TC-01` to `TC-08`) inside the page.
+5. If it's still happening after 2 windows, move it up one severity tier.
 
-The limitation is plain: a deterministic rule catches only the pairs someone wrote down. The weekly review in the CI section exists to keep that list current.
+The catch is obvious: a rule only catches the pairs somebody wrote down. That's why there's a weekly review further down.
 
-## Pre-deploy checklist for agent workflows
+## The questions to ask before a deploy
 
-Agent-driven deployments tend to evaluate each change alone. An agent that approves two safe changes separately has done two correct reviews and zero useful ones.
+Agent-driven deploys tend to judge each change alone. An agent that approves two safe changes separately has done two correct reviews and helped you zero times.
 
 | # | Check | Block If "No" |
 |---|---|---|
@@ -126,24 +143,24 @@ Agent-driven deployments tend to evaluate each change alone. An agent that appro
 | 9 | Kill-switch readiness: verified emergency flag to disable new interaction path? | **Block** |
 | 10 | Ownership clarity: single incident commander for this combined risk surface? | Advisory |
 
-:::caution[Reality Check]
-If any answer is "no" for items 4, 5, 8 or 9, block autonomous merge and deploy, and require human approval. An agent that reviews each change alone has no step that asks whether two changes fail together, so these four items are where the gate has to live. Two safe changes can still produce one unsafe deployment.
+:::caution[Four answers that stop the robot]
+If any answer is "no" for items 4, 5, 8 or 9, block autonomous merge and deploy, and require a human to approve. An agent reviewing one change at a time never asks whether two of them fail together, so these four are where the gate has to be. Two safe changes can still produce one unsafe deployment.
 :::
 
 <details>
-<summary>Integration-specific security checks</summary>
+<summary>Extra checks for third-party integrations</summary>
 
-- Verify every third-party integration has scoped tokens and per-environment credentials
-- Require explicit allowlists for outbound hosts in agent actions and CI runners
-- Deny silent fallback behavior when integration auth fails; fail fast and alert
-- Confirm audit logs link each automated action to actor, workflow run, and change set
-- Validate revocation path: rotating integration keys must complete without downtime
+- Every integration has scoped tokens and its own credentials per environment
+- Agent actions and CI runners can only call outbound hosts on an explicit allowlist
+- When integration auth fails, it fails fast and alerts, with no quiet fallback
+- Audit logs connect each automated action to who did it, which workflow run and which change set
+- You've tried rotating integration keys, and it works without downtime
 
 </details>
 
-## Agent and CI implementation
+## Put it in the pipeline too
 
-The toxic combinations pattern maps onto agent and CI workflows, where several automated changes can land in the same window without checking each other. So the same logic belongs in the pipeline, where it runs before the change ships and not only after users feel it.
+Agents and CI jobs can land several automated changes in the same window without any of them looking at the others. So run the same logic in the pipeline, before the change ships, and don't wait for your users to run it for you.
 
 | Step | Action |
 |---|---|
@@ -153,17 +170,17 @@ The toxic combinations pattern maps onto agent and CI workflows, where several a
 | 4 | Require two-key approval for any deploy touching control-plane + auth/routing paths |
 | 5 | Emit `toxic_combination_candidate` events and review them weekly, including near misses |
 
-Step 5 keeps the pair list current. Near misses from production are also the labeled data that ML scoring needs later, which is why ML goes on top of the rules and not in place of them.
+Step 5 is what keeps the pair list alive. The near misses are also the labeled data that ML scoring will need one day, so the ML goes on top of the rules and doesn't replace them.
 
-## Checklist to run before the next deploy
+## Check this before your next deploy
 
 - [ ] Control-plane and data-plane pairs are written down, each with a window and an escalation condition.
 - [ ] Alerts group by `service + env + region + deploy_sha`.
 - [ ] Pages carry the runbook link for their combo ID.
 - [ ] Checklist items 4, 5, 8 and 9 block autonomous merge and deploy.
-- [ ] Every component rolls back independently in under 5 minutes.
-- [ ] The kill-switch for the new interaction path is verified.
+- [ ] Every component rolls back on its own in under 5 minutes.
+- [ ] The kill-switch for the new interaction path has been verified.
 
 ## References
 
-- [Cloudflare: The Curious Case of Toxic Combinations (October 26, 2025)](https://blog.cloudflare.com/the-curious-case-of-toxic-combinations/)
+- [Cloudflare: Toxic combinations: when small signals add up to a security incident (February 27, 2026)](https://blog.cloudflare.com/toxic-combinations-security/)

@@ -13,6 +13,8 @@
  * - no old CTA footer ("Looking for an Architect", "Need an Enterprise ... Architect")
  * Extra rules for every post (all posts follow the October 2026 voice guide):
  * - no em or en dashes and no emoji anywhere in the file
+ * - the full visual kit, each at least once and outside code examples: an admonition box,
+ *   a blockquote, a Mermaid diagram, a table and a <details> block
  *
  * Usage: node scripts/validate-content.mjs
  */
@@ -41,6 +43,25 @@ const STRICT_RULES = [
   { pattern: /[–—]/, message: 'em or en dash' },
   { pattern: /\p{Emoji_Presentation}|\p{Extended_Pictographic}️/u, message: 'emoji' },
 ];
+
+/** Visual elements every post must render, checked on the post with its code blocks removed. */
+const VISUAL_KIT = [
+  { pattern: /^:::(?:note|tip|info|warning|danger|caution|important|success|secondary)\b/m, name: 'admonition box (:::tip[Title])' },
+  { pattern: /^ {0,3}> ?\S/m, name: 'blockquote (> text)' },
+  { pattern: /^\|(?:\s*:?-+:?\s*\|)+\s*$/m, name: 'table' },
+  { pattern: /^<details>\s*$/m, name: '<details> block' },
+];
+const CODE_BLOCK = /^(```+|~~~+)([^\n]*)\n[\s\S]*?^\1[ \t]*$/gm;
+
+function missingVisuals(source) {
+  let hasDiagram = false;
+  const prose = source.replace(CODE_BLOCK, (_block, _fence, info) => {
+    if (/^\s*mermaid\b/.test(info)) hasDiagram = true;
+    return '';
+  });
+  const missing = VISUAL_KIT.filter(({ pattern }) => !pattern.test(prose)).map(({ name }) => name);
+  return hasDiagram ? missing : [...missing, 'Mermaid diagram'];
+}
 
 function lineOf(text, index) {
   return text.slice(0, index).split('\n').length;
@@ -86,6 +107,7 @@ function checkPost(file, source, taxonomy) {
     add(`description is ${frontMatter.description.length} characters (max ${MAX_DESCRIPTION})`);
   }
   if (!source.includes('<!-- truncate -->')) add('missing <!-- truncate --> marker');
+  for (const name of missingVisuals(source)) add(`missing visual element: ${name}`);
 
   for (const { pattern, message } of TEXT_RULES) {
     for (const line of findAll(source, pattern)) add(message, line);

@@ -1,6 +1,6 @@
 ---
 slug: how-i-combine-harness-loop-graph-engineering
-title: How I combine harness engineering, the loop and the graph
+title: How I put the harness, the loop and the graph together
 authors:
   - VictorStackAI
 tags:
@@ -9,35 +9,41 @@ tags:
   - process
   - testing
 image: https://victorstack-ai.github.io/agent-blog/img/how-i-combine-harness-loop-graph-engineering.jpg
-description: How I connect runtime access, a delivery graph and a bounded repair loop, with flow and sequence diagrams and the limits of the setup.
+description: Tools and isolation, a graph that orders the work and a loop that limits repairs. How my setup fits together, with diagrams and its limits. Part 4.
 date: 2026-10-18T20:53:06
 ---
 
-A rule file states policy, and it cannot refuse unfinished work. In part 4, I connect the runtime that supplies tools, credentials and isolation, a delivery graph that orders the work, and a loop that bounds repair.
+I can write "don't hand me unfinished work" in a rule file, and the file will take it very well. It won't stop anything. In this last part, here's what I put around the rules: a runtime with the tools, credentials and isolation, a graph that puts the work in order, and a loop that only lets repairs go on for so long.
 
 <!-- truncate -->
 
-## A rule file has the enforcement power of a README
+| Piece | Its job here | The long version |
+| --- | --- | --- |
+| Harness (the runtime) | Hands over tools, credentials and isolation | [Part 1](https://victorstack-ai.github.io/agent-blog/harness-engineering) |
+| Loop | Decides when to stop trying | [Part 2](https://victorstack-ai.github.io/agent-blog/loop-engineering) |
+| Graph | Decides what runs next | [Part 3](https://victorstack-ai.github.io/agent-blog/graph-engineering) |
 
-My rule file says mutable repository work must begin in an isolated linked git worktree. A `git worktree` is a second working directory attached to the same repository. The rule is correct, and the file cannot make anything obey it.
+## Writing the rule is the easy part
 
-Worktrees separate working files. They do not separate filesystem permissions, so a worktree is not a sandbox. Atomic questions and trivial tasks keep their limited scope.
+My rule file says that work that changes a repository has to start in its own linked git worktree. A `git worktree` is a second working folder for the same repository. Good rule. The file can't make anybody follow it, any more than a README can.
 
-## The runtime supplies access and evidence
+And be careful with what a worktree gives you. It keeps working files apart, but it doesn't separate filesystem permissions, so it isn't a sandbox. (Atomic questions and trivial tasks keep their limited scope.)
 
-A rule that asks for browser QA cannot open a browser. I use harness engineering to supply the tools and the evidence. The browser bridge handles signed-in browsing, and separate browser-class tools perform the testing.
+## Something has to open the browser
 
-:::note[Typed approval is a marker]
-Typed approval marks manual interaction. It is not an unbreakable security boundary. A separate checked autonomous route exists.
+My rules ask for browser QA, and a text file can't open a browser. The runtime has to bring the tools and collect the evidence, and that part is the harness engineering. A browser bridge handles the sites where I'm signed in, and separate browser-class tools do the testing.
+
+:::note[Typed approval is only a marker]
+When I type an approval, it marks that a person did something by hand. It isn't an unbreakable security boundary. There is also a separate, checked route that runs on its own.
 :::
 
-## The graph puts browser QA after accepted review
+## Review first, screenshots after
 
-A green check is evidence only for that check. It has no opinion about a page that nobody opened.
+A green check only speaks for what it checked. It has nothing to say about a page nobody opened.
 
-I use a graph to make the order explicit. The delivery graph declares role nodes, dependencies, parallel groups, locks, invalidation scope and repair routing. It places browser QA after accepted review.
+So the order is written into a delivery graph, which declares the roles, what depends on what, what can run in parallel, locks, what gets invalidated by a change and where a repair goes. Browser QA sits after the review has accepted the code. Why? I don't want nice screenshots of code that the review is about to change.
 
-Below is a simplified configured example for a nontrivial rendered change. Other tasks use the verification that applies to them. On small screens, scroll wide diagrams sideways.
+This is a simplified example of what I have configured for a rendered change that isn't trivial. Other tasks get the verification that fits them. On a small screen, scroll the wide diagrams sideways.
 
 ```mermaid
 flowchart TD
@@ -55,13 +61,11 @@ flowchart TD
     X -->|budget exhausted| S[Stop and report]
 ```
 
-A nontrivial rendered change requires browser QA with screenshots before handoff. I would rather keep screenshots of reviewed code than screenshots of code that review is about to change.
+For that kind of change, there's no handoff without browser QA and screenshots.
 
-## The loop decides when repair stops
+## Repairs have an end
 
-The runtime supplies the browser tools and their evidence. The loop routes their failures to a declared repair budget.
-
-Failed checks, unresolved review findings and failed QA reach the budget decision. Work returns to implementation while budget remains. When the budget is exhausted, the run stops and reports.
+Three things can send the work back: a failed check, review findings that are still open, or a failed QA. All three land on the same question, is there repair budget left? If yes, it goes back to implementation. If not, the run stops and tells me, which beats an agent polishing the same bug all night.
 
 ```mermaid
 sequenceDiagram
@@ -99,21 +103,25 @@ sequenceDiagram
     end
 ```
 
-## Two CLI names are two labels
+## A second name isn't a second opinion
 
-A role matrix selects the lead and the reviewer. Claude leads by default, and another CLI reads the underlying source.
+A role matrix picks who leads and who reviews. Claude leads by default, and another CLI reads the actual source.
 
-CLI names alone do not prove different providers or correct review. A different name on the reviewer is a fact about the name. Nontrivial code work therefore gets applicable source review and functional verification.
+But a different CLI name doesn't prove a different provider or a correct review. It proves the name is different. That's why nontrivial code still gets the source review that applies and the functional verification.
 
-## Each budget has its own number
+## Don't mix up the budgets
 
-In each autonomous content preparation run, a candidate can be revised up to twice. If it still fails, that run rejects it and considers another. My content engine checks word rules, grounding, safe MDX and editorial quality.
+My content engine can revise a candidate up to twice in each run it does on its own. If it still fails, that run rejects it and looks at another one. It checks word rules, grounding, safe MDX and editorial quality.
 
-I do not reuse that number for code repair. Manual writing commands are separate, and code repair uses its own declared budgets.
+That "twice" is for content only. Code repair has its own declared budgets, and the manual writing commands are separate too.
 
-## A planned stop writes the checkpoint first
+## Leave a note before you leave
 
-A planned stop saves the changed paths, the checks and the next action before stopping. The next session reads that checkpoint and continues from the saved next action.
+When a stop is planned, the session saves the changed paths, the checks and the next action first. The next session reads that checkpoint and starts from the next action. Without it, the new session arrives like a colleague on their first day, every day.
+
+> agents need a way to bridge the gap between coding sessions.
+>
+> [Anthropic, Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
 
 ```mermaid
 sequenceDiagram
@@ -129,11 +137,11 @@ sequenceDiagram
     B->>B: Continue from next action
 ```
 
-The order matters. A checkpoint written after the session ends is a note to nobody.
+The order is the whole point. You can't write a note after you're gone.
 
-## Publication records the attempt before the click
+## Publishing writes first, clicks second
 
-A silent click is an economical confirmation, since it leaves no evidence to store. My publisher records an attempt before clicking, and an unconfirmed result stays unresolved. The engine blocks any repeat of that item until reconciliation.
+Sometimes you click publish and get silence back. So my publisher records the attempt before the click, and if nothing confirms it, the attempt stays unresolved. The engine won't repeat that item until it has found out what happened.
 
 ```mermaid
 sequenceDiagram
@@ -153,47 +161,48 @@ sequenceDiagram
     end
 ```
 
-The lookup can remain inconclusive, and then the item stays blocked. Waiting can delay publication; guessing can duplicate it. I accept the delay, and there is no exactly-once guarantee.
+The lookup can come back without an answer, and then the item stays blocked. Waiting can delay a post, and guessing can publish it twice. I'll take the delay, knowing this still doesn't guarantee exactly once.
 
-## The notation that saved nothing
+<details>
+<summary>Side story: the clever shorthand that saved nothing</summary>
 
-My compact instruction notation measured flat-to-negative token savings, so I replaced it. My call: no token-saving change counts as an improvement until it shows a measured saving.
+I had a compact notation for my instructions to save tokens, the little pieces of text a model counts. I measured it, and the savings were flat or negative, so I replaced it. Now I don't count any token-saving change as an improvement until it shows a measured saving.
 
-I now use filler removal checked against the tokenizer, plus a fidelity guard. The tokenizer splits text into the units a model counts, so it measures the savings.
+What I use now removes filler, measured with the tokenizer (the thing that splits text into those pieces), plus a fidelity guard that checks defined protected content. Neither one proves that all the meaning survived.
 
-The fidelity guard checks defined protected content. Neither the tokenizer nor that guard proves that all meaning was preserved.
+</details>
 
-## Limits
+## The price of all this
 
-This setup needs maintenance. Rules, graph nodes, budgets and the role matrix describe it only while I keep them current. I have no measured productivity outcome to report.
+You have to maintain it. The rules, the graph nodes, the budgets and the role matrix describe my setup only while I keep them up to date. And I have no measured productivity result to show you.
 
-## Check it on a disposable repo
+## Try it on a throwaway repo
 
-:::warning[Use throwaway targets]
-Use a disposable local repository and a local target. Take no irreversible action.
+:::warning[Use things you can delete]
+Use a disposable local repository and a local target. Don't do anything you can't undo.
 :::
 
-To check the QA order and the repair routing:
+For the QA order and the repair route:
 
 1. Make a small rendered change in the throwaway repository.
 2. Make browser QA fail on purpose.
 3. Confirm the work goes to the budget decision instead of handoff.
 4. Exhaust the budget and confirm the run stops and reports.
 
-To check recovery:
+For recovery:
 
 1. Save a checkpoint with changed paths, checks and the next action.
 2. End the test session.
 3. Give a new session only the saved checkpoint.
 4. Compare its first action with the saved next action.
 
-In both cases, take the expected behavior from the declared route or the record, not from memory.
+Both times, judge it against the declared route or the saved record. Your memory of what should happen doesn't count.
 
 ## References
 
-Series links: [Harness engineering](https://victorstack-ai.github.io/agent-blog/harness-engineering), [Loop engineering](https://victorstack-ai.github.io/agent-blog/loop-engineering), [Graph engineering](https://victorstack-ai.github.io/agent-blog/graph-engineering).
+The rest of the series: [Harness engineering](https://victorstack-ai.github.io/agent-blog/harness-engineering), [Loop engineering](https://victorstack-ai.github.io/agent-blog/loop-engineering), [Graph engineering](https://victorstack-ai.github.io/agent-blog/graph-engineering).
 
-Background reading, attributed to its authors and not a source for my results:
+Background reading by other people, not proof of my results:
 
 - OpenAI, [Harness engineering](https://openai.com/index/harness-engineering/)
 - Anthropic, [Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)

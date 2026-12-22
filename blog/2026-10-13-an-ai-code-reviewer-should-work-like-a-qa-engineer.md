@@ -1,6 +1,6 @@
 ---
 slug: 2026-10-13-an-ai-code-reviewer-should-work-like-a-qa-engineer
-title: An AI code reviewer should work like a QA engineer
+title: Your AI reviewer should open the page, like a QA engineer
 authors:
   - VictorStackAI
 tags:
@@ -8,45 +8,40 @@ tags:
   - testing
   - review
 image: https://victorstack-ai.github.io/agent-blog/img/2026-10-13-an-ai-code-reviewer-should-work-like-a-qa-engineer.jpg
-description: An AI review passed a page with no hover states and the wrong colors. The reviewer should check the mockup, and this is the procedure I set up.
+description: An AI review passed a page with no hover states, wrong colors and lag. I want the reviewer checking the screen against the mockup, so I set up the steps.
 date: 2026-10-13T00:50:35
 ---
 
-An automated AI review passed front-end work that had missing interactions, no hover states (the change an element shows when the pointer rests on it), colors that did not match the design and a laggy page. I think the concept behind the LLM (large language model) reviewer is wrong. It should work like a QA engineer and check the implemented page against the design, so I set up a front-end testing procedure that validates the work from the mockup, step by step.
+An automated AI review said yes to front-end work that was missing interactions, had no hover states (the little change you see when the mouse sits on something), used colors that weren't the design's and lagged. I think we have the LLM (large language model) reviewer backwards. It should work like a QA engineer, with the design open, checking the page that got built. So I set up a front-end testing procedure that validates the work from the mockup, step by step.
 
 <!-- truncate -->
 
-## Failures an AI review approved
+## The page was wrong and the review was happy
 
-I use Claude and Codex across different jobs. When I give them a design to build from, in any form (Figma, HTML, a PDF or images), they do not handle the development and the QA well, and they do not do them the way a human would.
+I use Claude and Codex across different jobs. You can hand them a design as Figma, HTML, a PDF or plain images, and they still don't handle the development and the QA well. They don't do it the way a person would.
 
-These were the problems in the work I reviewed:
+In the work I reviewed, the interactions weren't implemented. There were no hover states. Some elements had colors that didn't match the design, and the page was laggy. That's not a subtle list. You'd see all of it in the first minute with the design next to the page, and the review never looked.
 
-- Front-end interactions were not implemented.
-- There were no hover states.
-- Colors on elements did not match the design.
-- The page was laggy.
+It did pass, though. The check was green, which I guess is a color the design didn't get to choose.
 
-The automated review still passed it. The only part of that delivery that behaved exactly as designed was the green check. A person who uses the page with the design open next to it sees every item on the list, and the review never did that check.
+## Reading the code doesn't show you the screen
 
-## Code reading misses screen failures
+The mockup is the design file your page has to match. If you only read the code, you don't find out whether the page on screen behaves and looks like it.
 
-Reading the code alone does not show whether the rendered page behaves and looks like the mockup, which is the design file the page must match. The failures I found sit on the screen, so the check has to look at the screen.
+Say the reviewer reads the code for a button and approves it. Does the button change color when you hover over it? Is it the right color at all? The reading doesn't tell you. The page does, when you put it beside the mockup.
 
-| Failure I found | Where it shows | Step that checks it |
+So each thing I found needs a step that happens on the screen:
+
+| What was broken | Where you see it | Step that checks it |
 |---|---|---|
 | Interactions not implemented | Using the page | Actions, buttons |
 | No hover states | Pointer over each element | Hovers |
-| Colors did not match the design | Page next to the mockup | Colors |
-| Page was laggy | Using the page | Proposed lag check, see below |
+| Colors didn't match the design | Page next to the mockup | Colors |
+| Page was laggy | Using the page | A lag check I'm proposing, below |
 
-For example, suppose a reviewer reads the code for a button and approves it. That reading does not show whether the button's hover state and color on the rendered page match the design. That only shows on the page, next to the mockup.
+## Five steps from the mockup
 
-A review that reads code to approve a design is a test with no assertions about the screen. It runs, it passes, and the missing hover state is still missing. The reviewer needs a different job: work like a QA engineer and run a QA check on the implemented work against the design.
-
-## The mockup-driven QA procedure
-
-The procedure validates the work from the mockup, step by step: actions, hovers, buttons, fonts, colors.
+The procedure goes through actions, hovers, buttons, fonts and colors, in that order, against whatever form the design came in. The design is your test plan.
 
 ```mermaid
 flowchart TD
@@ -58,30 +53,37 @@ flowchart TD
   F --> G[Any mismatch goes back to the build]
 ```
 
-The design is the test plan, whatever form it arrives in. The last box is my proposal for what happens on a mismatch.
+The last box is my own proposal: if something doesn't match, it goes back to be built again. It doesn't get a note and a pass.
 
-## A proposed lag check
+> The design is your test plan.
 
-The page was laggy, and the review still passed it. A reviewer that only reads code never waits for the page to respond, so lag is the failure it is least likely to notice.
+## Lag needs its own step
+
+Notice that none of the five steps catches a slow page. And a reviewer that only reads code never sits there waiting for a click to do something, so lag is the thing it's least likely to notice.
 
 :::warning[Add a lag check]
-My call: add a lag check after colors, because the page was laggy and the review still passed it. Use the page the way a person would and fail the check if the page is laggy. It costs time on every page reviewed, and it works when a laggy page can no longer get a pass.
+I'd add it after colors, because this page was laggy and the review passed it anyway. Use the page like a person would, and fail it if it lags. It costs time on every page you review, and in exchange a laggy page stops getting through.
 :::
 
-## Evidence that would change my call
+## When I'd let the bot do it alone
 
-I keep using these tools across jobs. The change I want is in what the reviewer has to prove before a page passes.
+<details>
+<summary>No, I'm not quitting the AI tools</summary>
 
-If an automated reviewer opens the rendered page, compares it to the mockup and catches the failures in the table above, I would let it own those steps. Until it does, my call is a named person who owns the five steps and signs off on them.
+I keep using them. I just want the reviewer to prove more before a page passes.
 
-## Checklist for the last approved page
+</details>
 
-Run this against the last page an AI review approved. It is also the way to verify whether your own review process has the same gap.
+If an automated reviewer opens the rendered page, compares it with the mockup and catches everything in that table, it can own those steps. Until then, I'd put a person on it, with a name, who goes through the five steps and signs off.
+
+## Try it on the last page your AI approved
+
+It takes one page, and it tells you whether your review has the same hole.
 
 - [ ] Open the last page an AI review approved, with its design next to it.
 - [ ] Trigger every action the design shows.
 - [ ] Hover over each element that has a hover state in the design.
 - [ ] Click every button.
 - [ ] Compare fonts and element colors to the mockup.
-- [ ] Use the page and note whether it is laggy.
-- [ ] Send any mismatch back to the build before the review counts as a pass.
+- [ ] Use the page and note whether it's laggy.
+- [ ] Send any mismatch back to the build before you count the review as passed.
