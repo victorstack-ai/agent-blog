@@ -106,4 +106,4 @@ And I haven't measured how often the context is guilty. Maybe in your case a bet
 - OpenAI, [Harness engineering](https://openai.com/index/harness-engineering/)
 - Anthropic, [Effective harnesses for long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)
 
-The rest of the series: [loop engineering](https://victorstack-ai.github.io/agent-blog/loop-engineering), [graph engineering](https://victorstack-ai.github.io/agent-blog/graph-engineering) and [the combined workflow](https://victorstack-ai.github.io/agent-blog/how-i-combine-harness-loop-graph-engineering).
+The rest of the series: [loop engineering](https://victorstack-ai.github.io/agent-blog/loop-engineering/), [graph engineering](https://victorstack-ai.github.io/agent-blog/graph-engineering/) and [the combined workflow](https://victorstack-ai.github.io/agent-blog/how-i-combine-harness-loop-graph-engineering/).

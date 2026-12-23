@@ -16,7 +16,7 @@ You press Post, the program dies, and now you don't know if the post went out. P
 
 <!-- truncate -->
 
-This is part 2. The others are [harness engineering](https://victorstack-ai.github.io/agent-blog/harness-engineering), [graph engineering](https://victorstack-ai.github.io/agent-blog/graph-engineering) and [the combined workflow](https://victorstack-ai.github.io/agent-blog/how-i-combine-harness-loop-graph-engineering).
+This is part 2. The others are [harness engineering](https://victorstack-ai.github.io/agent-blog/harness-engineering/), [graph engineering](https://victorstack-ai.github.io/agent-blog/graph-engineering/) and [the combined workflow](https://victorstack-ai.github.io/agent-blog/how-i-combine-harness-loop-graph-engineering/).
 
 By loop engineering I mean the circle the agent goes around: look at how things are, pick an action, read what came back, and then continue, retry, stop or hand it back to you. It's how I use the words in this series, don't go looking for an official standard.
 

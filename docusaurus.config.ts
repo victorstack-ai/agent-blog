@@ -91,6 +91,9 @@ const config: Config = {
   // Set the /<baseUrl>/ pathname under which your site is served
   // For GitHub pages deployment, it is often '/<projectName>/'
   baseUrl: '/agent-blog/',
+  // GitHub Pages redirects /post to /post/. Canonical links and the sitemap
+  // must name the final URL, or search engines are sent to a redirect.
+  trailingSlash: true,
 
   // GitHub pages deployment config.
   // If you aren't using GitHub pages, you don't need these.
@@ -126,7 +129,7 @@ const config: Config = {
           { from: '/2026-03-03-quality-assistant-now-available-in-content-publisher', to: '/' },
           // Feb 28 duplicate roundup posts — both had wrong generic title + RSS-derived slugs
           { from: '/2026-02-28-mike-herchel-s-blog-buy-your-tickets-now-to-the-drupalcon-ga', to: '/' },
-          { from: '/2026-02-28-please-please-please-stop-using-passkeys-for-encrypting-user', to: '/' },
+          { from: '/2026-02-28-please-please-please-stop-using-passkeys-for-encrypting-user', to: '/2026-02-28-encryption-auth-guardrails-post-passkeys-critique' },
           // WordPress MCP Adapter → wordpress-mcp-adapter-demo
           { from: '/2026-02-05-0645-devlog', to: '/' },
           { from: '/2026-02-05-0806-devlog', to: '/' },
@@ -159,10 +162,10 @@ const config: Config = {
           { from: '/2026-02-07-1534-devlog', to: '/' },
           { from: '/2026-02-07-1447-devlog', to: '/' },
           // Drupal MCP tools
-          { from: '/build-drupal-mcp-audit-server', to: '/' },
-          { from: '/build-drupal-mcp-config-export', to: '/' },
-          { from: '/build-drupal-mcp-node-info', to: '/' },
-          { from: '/build-drupal-mcp-site-audit', to: '/' },
+          { from: '/build-drupal-mcp-audit-server', to: '/drupal-context-mcp-integration' },
+          { from: '/build-drupal-mcp-config-export', to: '/drupal-context-mcp-integration' },
+          { from: '/build-drupal-mcp-node-info', to: '/drupal-context-mcp-integration' },
+          { from: '/build-drupal-mcp-site-audit', to: '/drupal-context-mcp-integration' },
           // AI tools review
           { from: '/build-drupal-cms-2-ai-tools-review', to: '/' },
           // Old timestamp slugs → new descriptive slugs
@@ -190,9 +193,10 @@ const config: Config = {
           { from: '/build-status-dashboard', to: '/' },
           { from: '/2026-02-18-moltbook-operant-ai-agent-security-review', to: '/' },
           // Duplicate WP 7.0 Beta slug with date prefix → correct slug without date
-          { from: '/2026-02-21-wordpress-7-0-beta-1-review', to: '/' },
-          // Low-value posts deleted in the October 2026 rewrite
-          { from: '/2026-03-05-wordpress-7-0-developer-impact-interactivity-dataviews-breadcrumbs-overlays', to: '/' },
+          { from: '/2026-02-21-wordpress-7-0-beta-1-review', to: '/2026-03-16-wordpress-7-0-block-editor-patterns-visibility-custom-css-dimensions-text-indent-review' },
+          // Low-value posts deleted in the October 2026 rewrite. A removed post goes to
+          // a live post on the same subject when there is one, otherwise to the index.
+          { from: '/2026-03-05-wordpress-7-0-developer-impact-interactivity-dataviews-breadcrumbs-overlays', to: '/2026-03-16-wordpress-7-0-block-editor-patterns-visibility-custom-css-dimensions-text-indent-review' },
           { from: '/2026-03-18-four-kitchens-cms-dashboard-patterns-drupal-wordpress-editorial-ux-review', to: '/' },
           { from: '/2026-02-05-flowdrop-agents-review', to: '/' },
           { from: '/2026-02-06-ai-in-drupal-cms-2-0-dayone-tools', to: '/' },
@@ -213,7 +217,7 @@ const config: Config = {
           { from: '/drupal-ai-searxng-privacy-first-search-playbook', to: '/' },
           { from: '/drupal-11-slick-carousel-jquery-gotcha', to: '/' },
           { from: '/2026-02-25-cloudflare-vinext-ai-refactor-patterns', to: '/' },
-          { from: '/2026-02-24-wordpress-7-0-iframed-editor-migration-playbook', to: '/' },
+          { from: '/2026-02-24-wordpress-7-0-iframed-editor-migration-playbook', to: '/2026-03-16-wordpress-7-0-block-editor-patterns-visibility-custom-css-dimensions-text-indent-review' },
           { from: '/2026-02-26-gemini-api-key-policy-review-agent-workflows', to: '/' },
           { from: '/wordpress-weekly-vuln-patch-pipeline', to: '/' },
           { from: '/2026-03-03-review-pantheon-content-publisher-quality-assistant', to: '/' },
@@ -235,7 +239,7 @@ const config: Config = {
           { from: '/2026-03-15-drupal-navigation-default-admin-experience-review', to: '/' },
           { from: '/2026-03-15-simon-willison-agentic-engineering-guardrails-drupal-wordpress', to: '/' },
           { from: '/2026-03-17-codex-security-no-sast-report-ci-needs-drupal-wordpress', to: '/' },
-          { from: '/2026-03-18-gitguardian-secrets-sprawl-guardrails-drupal-wordpress', to: '/' },
+          { from: '/2026-03-18-gitguardian-secrets-sprawl-guardrails-drupal-wordpress', to: '/2026-02-26-gitguardian-mcp-secret-scanning-gates-review' },
           { from: '/cloudflare-custom-regions-data-residency-drupal-wordpress', to: '/' },
           { from: '/2026-03-19-wordpress-7-0-connectors-api-plugin-headless-integrations', to: '/' },
           { from: '/build-drupal-claude-agent-sdk-runtime', to: '/' },
@@ -272,11 +276,11 @@ const config: Config = {
           { from: '/drupal-ai-openai-planner-fallback', to: '/' },
           { from: '/2026-02-21-dries-buytaert-introduces-drupal-digests', to: '/' },
           { from: '/2026-02-21-future-of-ddev-stas-zhuk', to: '/' },
-          { from: '/wordpress-7-0-beta-1-review', to: '/' },
+          { from: '/wordpress-7-0-beta-1-review', to: '/2026-03-16-wordpress-7-0-block-editor-patterns-visibility-custom-css-dimensions-text-indent-review' },
           { from: '/2026-02-24-drupal-cms-community-feedback-survey-review', to: '/' },
           { from: '/drupal-development-signal-workflow', to: '/' },
           { from: '/2026-02-27-0807-devlog', to: '/' },
-          { from: '/2026-02-27-wordpress-7-0-beta-2-compatibility-risks-checklist', to: '/' },
+          { from: '/2026-02-27-wordpress-7-0-beta-2-compatibility-risks-checklist', to: '/2026-03-16-wordpress-7-0-block-editor-patterns-visibility-custom-css-dimensions-text-indent-review' },
           { from: '/2026-02-28-drupal-cache-tag-analysis-root-cause-review', to: '/' },
           { from: '/2026-02-28-drupal-contrib-code-search-tool-review', to: '/' },
           { from: '/2026-02-28-graphql-drupal-5-beta2-cacheability-node-preview-review', to: '/' },
@@ -301,7 +305,7 @@ const config: Config = {
           { from: '/build-drupal-ai-views-agent', to: '/' },
           { from: '/build-drupal-content-audit', to: '/' },
           { from: '/build-drupal-gpt53-codex-maintenance-poc', to: '/' },
-          { from: '/build-drupal-mcp-toolkit', to: '/' },
+          { from: '/build-drupal-mcp-toolkit', to: '/drupal-context-mcp-integration' },
           { from: '/wp-google-preferred-source-tool', to: '/' },
           // Posts removed in the October 2026 content audit (unverifiable claims)
           { from: '/2026-02-08-drupal-core-operator-precedence-fix', to: '/' },
