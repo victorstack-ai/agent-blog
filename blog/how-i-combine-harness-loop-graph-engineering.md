@@ -19,9 +19,9 @@ I can write "don't hand me unfinished work" in a rule file, and the file will ta
 
 | Piece | Its job here | The long version |
 | --- | --- | --- |
-| Harness (the runtime) | Hands over tools, credentials and isolation | [Part 1](https://victorstack-ai.github.io/agent-blog/harness-engineering) |
-| Loop | Decides when to stop trying | [Part 2](https://victorstack-ai.github.io/agent-blog/loop-engineering) |
-| Graph | Decides what runs next | [Part 3](https://victorstack-ai.github.io/agent-blog/graph-engineering) |
+| Harness (the runtime) | Hands over tools, credentials and isolation | [Part 1](https://victorstack-ai.github.io/agent-blog/harness-engineering/) |
+| Loop | Decides when to stop trying | [Part 2](https://victorstack-ai.github.io/agent-blog/loop-engineering/) |
+| Graph | Decides what runs next | [Part 3](https://victorstack-ai.github.io/agent-blog/graph-engineering/) |
 
 ## Writing the rule is the easy part
 
@@ -200,7 +200,7 @@ Both times, judge it against the declared route or the saved record. Your memory
 
 ## References
 
-The rest of the series: [Harness engineering](https://victorstack-ai.github.io/agent-blog/harness-engineering), [Loop engineering](https://victorstack-ai.github.io/agent-blog/loop-engineering), [Graph engineering](https://victorstack-ai.github.io/agent-blog/graph-engineering).
+The rest of the series: [Harness engineering](https://victorstack-ai.github.io/agent-blog/harness-engineering/), [Loop engineering](https://victorstack-ai.github.io/agent-blog/loop-engineering/), [Graph engineering](https://victorstack-ai.github.io/agent-blog/graph-engineering/).
 
 Background reading by other people, not proof of my results:
 

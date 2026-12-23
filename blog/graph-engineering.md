@@ -32,7 +32,7 @@ Think of a board game: there are squares, arrows between them and rules for whic
 | Dependency | A step that may run only after another step succeeded. |
 | Routing | The choice of which edge to follow. |
 
-This is part 3 of a series, with [harness engineering](https://victorstack-ai.github.io/agent-blog/harness-engineering) and [loop engineering](https://victorstack-ai.github.io/agent-blog/loop-engineering). If you know [LangGraph Graph API](https://docs.langchain.com/oss/javascript/langgraph/graph-api), it describes nodes that act on state, joined by fixed and conditional edges. My content engine does its state flow in TypeScript and doesn't need LangGraph for it.
+This is part 3 of a series, with [harness engineering](https://victorstack-ai.github.io/agent-blog/harness-engineering/) and [loop engineering](https://victorstack-ai.github.io/agent-blog/loop-engineering/). If you know [LangGraph Graph API](https://docs.langchain.com/oss/javascript/langgraph/graph-api), it describes nodes that act on state, joined by fixed and conditional edges. My content engine does its state flow in TypeScript and doesn't need LangGraph for it.
 
 > In short: nodes do the work; edges decide what runs next.
 >
@@ -119,4 +119,4 @@ Use a local test target for these, with no real public posts.
 
 - [LangGraph Graph API](https://docs.langchain.com/oss/javascript/langgraph/graph-api): nodes acting on state, fixed and conditional edges.
 - [LangGraph Persistence](https://docs.langchain.com/oss/javascript/langgraph/persistence): checkpoints and thread-specific state.
-- Series: [harness engineering](https://victorstack-ai.github.io/agent-blog/harness-engineering), [loop engineering](https://victorstack-ai.github.io/agent-blog/loop-engineering), [the combined workflow](https://victorstack-ai.github.io/agent-blog/how-i-combine-harness-loop-graph-engineering).
+- Series: [harness engineering](https://victorstack-ai.github.io/agent-blog/harness-engineering/), [loop engineering](https://victorstack-ai.github.io/agent-blog/loop-engineering/), [the combined workflow](https://victorstack-ai.github.io/agent-blog/how-i-combine-harness-loop-graph-engineering/).
