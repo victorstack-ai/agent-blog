@@ -17,6 +17,8 @@ Everybody is leaving, somebody writes "no deploys until January" in the chat, an
 
 <!-- truncate -->
 
+import {portfolioReferralUrl} from '@site/src/data/links';
+
 ## The two weeks when nobody is watching
 
 You're off, and the scripts scanning your site aren't. That's the whole trick.
@@ -142,6 +144,8 @@ When you find something strange, the first idea is to delete it. Copy the logs a
 - [ ] That person can take the site down, and it's in writing.
 
 If you only have one hour today, do the first five, in that order. Then go buy the wine.
+
+For the next shift, [Project Context Connector](./drupal-context-mcp-integration.md) shows which PHP version a Drupal site runs. My <a href={portfolioReferralUrl('post-christmas-on-call') + '#work'}>portfolio</a> links to both the Drupal and WordPress versions.
 
 ## References
 

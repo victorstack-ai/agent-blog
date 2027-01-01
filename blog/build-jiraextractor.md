@@ -9,6 +9,7 @@ date: 2026-02-22T05:21:00
 ---
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import {portfolioReferralUrl} from '@site/src/data/links';
 
 All I wanted was a whole Jira ticket in a shape my scripts could read: description, comments, every attachment. By hand it's copy, paste, download, repeat. With the official API it's a token, a big JSON answer and a separate authenticated call for each file. And the ticket was already open in my browser. So I built a Chrome extension that takes it from there.
 
@@ -196,6 +197,8 @@ jiraextractor/
 </details>
 
 The repo has no license file, so ask before you reuse the code.
+
+For another way to get data out of a tool, I wrote about [reading a Drupal site configuration without SSH](./drupal-context-mcp-integration.md). The extension and the Drupal module are both in <a href={portfolioReferralUrl('post-jira-extractor') + '#work'}>my portfolio</a>.
 
 ## References
 

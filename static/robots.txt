@@ -25,3 +25,4 @@ User-agent: cohere-ai
 Allow: /
 
 Sitemap: https://victorstack-ai.github.io/agent-blog/sitemap.xml
+Sitemap: https://victorstack-ai.github.io/agent-blog/articles.xml

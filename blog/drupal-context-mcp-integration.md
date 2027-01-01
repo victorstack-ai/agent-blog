@@ -10,6 +10,7 @@ date: 2026-02-16T18:30:00
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import {portfolioReferralUrl} from '@site/src/data/links';
 
 You want to know which PHP version a Drupal site runs. So you find the SSH key, open a terminal, try to remember which server it was, and all of that to read a version number. That's silly. I built **Project Context Connector**, a Drupal module that hands out a read-only JSON snapshot of the site's configuration to AI agents, scripts and monitoring tools. There are four ways to ask for it: REST, an HMAC-signed endpoint (a request signed with a shared secret), Drush, or Model Context Protocol (MCP).
 
@@ -272,6 +273,8 @@ Look at the real output with your own eyes before any tool does.
 - [ ] Run `drush pcc:snapshot --pretty` and read what would leave your site.
 - [ ] Confirm the Update module has data, because security status is read from it.
 - [ ] For MCP, limit who can reach the server and point the Claude Desktop `cwd` at the Drupal root.
+
+I also built a WordPress version. Both connectors are in <a href={portfolioReferralUrl('post-drupal-context') + '#work'}>my integration projects</a>.
 
 ## References
 

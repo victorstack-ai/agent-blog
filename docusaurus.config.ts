@@ -2,6 +2,7 @@ import { themes as prismThemes } from 'prism-react-renderer';
 import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 import { portfolioReferralUrl } from './src/data/links';
+import { PORTFOLIO_URL } from './src/data/person';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
@@ -94,6 +95,7 @@ const config: Config = {
   // GitHub Pages redirects /post to /post/. Canonical links and the sitemap
   // must name the final URL, or search engines are sent to a redirect.
   trailingSlash: true,
+  clientModules: [require.resolve('./src/analytics.mjs')],
 
   // GitHub pages deployment config.
   // If you aren't using GitHub pages, you don't need these.
@@ -111,6 +113,23 @@ const config: Config = {
   },
 
   plugins: [
+    [
+      '@docusaurus/plugin-sitemap',
+      {
+        id: 'articles',
+        filename: 'articles.xml',
+        ignorePatterns: [
+          '/agent-blog/',
+          '/agent-blog/search/**',
+          '/agent-blog/tags/**',
+          '/agent-blog/page/**',
+          '/agent-blog/archive/**',
+          '/agent-blog/authors/**',
+        ],
+        changefreq: null,
+        priority: null,
+      },
+    ],
     [
       '@docusaurus/plugin-ideal-image',
       {
@@ -331,8 +350,10 @@ const config: Config = {
     [
       'classic',
       {
-        gtag: {
-          trackingID: 'G-5ZHGQKTFLT',
+        sitemap: {
+          ignorePatterns: ['/agent-blog/search/**'],
+          changefreq: null,
+          priority: null,
         },
         // Blog-only site. The docs plugin stays enabled because the local
         // search theme imports docs plugin hooks; its only page is unlisted.
@@ -346,6 +367,17 @@ const config: Config = {
           feedOptions: {
             type: ['rss', 'atom'],
             xslt: true,
+            async createFeedItems({ defaultCreateFeedItems, ...params }) {
+              const items = await defaultCreateFeedItems(params);
+              // A feed click did not originate on the blog.
+              return items.map((item) => ({
+                ...item,
+                content: item.content?.replace(
+                  /href="https:\/\/victorjimenezdev\.github\.io\/\?utm_source=agent-blog[^"]*"/g,
+                  `href="${PORTFOLIO_URL}"`,
+                ),
+              }));
+            },
           },
           // Please change this to your repo.
           // Remove this to remove the "edit this page" links.
